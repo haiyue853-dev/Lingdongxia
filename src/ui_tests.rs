@@ -3007,7 +3007,7 @@ fn browser_minimal_preserves_preferences_and_restores_the_previous_mode(){
 fn browser_minimal_closes_the_open_island_but_still_allows_deliberate_hover(){
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());let mut h=H::new();
     h.app.settings.browser_minimal=true;
-    h.app.show_page(0);h.hover(H::local(300.0,60.0),0.8);
+    h.app.show_page(if crate::edition::is_lite(){crate::app::SHELF_PAGE}else{0});h.hover(H::local(300.0,60.0),0.8);
     assert!(h.app.open);
     h.browser_at_top=Some(true);h.frame(vec![]);
     assert!(!h.app.open,"切到浏览器时不能继续保留展开状态遮挡标签栏");

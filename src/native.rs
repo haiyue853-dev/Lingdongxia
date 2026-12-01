@@ -838,10 +838,11 @@ impl Window {
     }
 
     pub fn request_crop(&mut self, bounds:Option<eframe::egui::Rect>, transitioning:bool) {
-        self.crop.requested=bounds.filter(|_|self.crop.supported).map(|bounds|(bounds,transitioning));
+        self.crop.requested=bounds.filter(|_|self.supports_compact_bounds()).map(|bounds|(bounds,transitioning));
     }
 
-    pub fn supports_compact_bounds(&self)->bool {self.crop.supported && self.crop.full.is_some()}
+    // 精简版固定绘图表面，只裁可见/命中区域，避免悬停展开时重建 OpenGL 表面而闪屏。
+    pub fn supports_compact_bounds(&self)->bool {!crate::edition::is_lite() && self.crop.supported && self.crop.full.is_some()}
 
     pub fn begin_crop_frame(&mut self, front_ready:bool) {
         self.crop.front_ready=front_ready;
@@ -1816,6 +1817,47 @@ mod tests {
             drop(native);DestroyWindow(hwnd).unwrap();
             assert_eq!(shown,vec![RECT{left:painted.0,top:painted.1,right:painted.2,bottom:painted.3}],
                 "撤走过渡层时不能暴露横跨整个岛体高度的临时宽矩形");
+        }
+    }
+
+    #[cfg(feature="lite")]
+    #[test]
+    fn lite_hover_animation_keeps_the_render_surface_stable() {
+        use windows::Win32::Graphics::Gdi::GetWindowRgnBox;
+        let _guard=NATIVE_STATE_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+        let saved=hit().lock().unwrap_or_else(|e|e.into_inner()).clone();
+        unsafe {
+            let full=RECT{left:0,top:0,right:960,bottom:420};
+            let screen=RECT{left:-10000,top:-10000,right:-9040,bottom:-9580};
+            let hwnd=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,windows::core::w!("STATIC"),None,
+                WS_POPUP,screen.left,screen.top,960,420,None,None,None,None).unwrap();
+            let mut native=Window{hwnd,capture_exclusion:Default::default(),
+                crop:Crop{full:Some(full),supported:true,..Default::default()},
+                layering:Layering::Pending,region:(0,0,0,0),expanded:false,hook:HWINEVENTHOOK::default(),page_wheel_hook:None,
+                browser_state:(None,PollClock::now()),drag_capture:Default::default(),glass:None,backdrop:None,
+                blur:false,blur_unavailable:false,opaque_surface:false,outline:ShapeAlpha::default()};
+            let mut observations=Vec::new();
+            for (rect,transitioning,expanded) in [
+                ((230.0,0.0,180.0,42.0),false,false),
+                ((180.0,0.0,280.0,90.0),true,true),
+                ((110.0,0.0,420.0,220.0),false,true),
+                ((190.0,0.0,260.0,80.0),true,false),
+                ((230.0,0.0,180.0,42.0),false,false),
+            ] {
+                let bounds=eframe::egui::Rect::from_min_size(eframe::egui::pos2(rect.0,rect.1),eframe::egui::vec2(rect.2,rect.3));
+                native.request_crop(Some(bounds),transitioning);
+                let (wait,_)=native.update(rect,rect,None,None,None,false,1.0,false,expanded,None);
+                let mut outer=RECT::default();GetWindowRect(hwnd,&mut outer).unwrap();
+                let mut clip=RECT::default();GetWindowRgnBox(hwnd,&mut clip);
+                observations.push((outer,clip,rect,wait));
+            }
+            drop(native);DestroyWindow(hwnd).unwrap();
+            *hit().lock().unwrap_or_else(|e|e.into_inner())=saved;
+            for (outer,clip,rect,wait) in observations {
+                assert_eq!(outer,screen,"悬停展开收起不能重新配置绘图表面的尺寸");
+                assert_eq!(clip,RECT{left:rect.0 as i32,top:rect.1 as i32,right:(rect.0+rect.2) as i32,bottom:(rect.1+rect.3) as i32},"可见区域仍须跟随动画");
+                assert_eq!(wait,None,"悬停结束后不应再安排一次窗口缩放");
+            }
         }
     }
 
