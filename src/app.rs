@@ -4077,15 +4077,12 @@ impl App {
         let bpos = (lerp(pb.0, hb.0, m), lerp(pb.1, hb.1, m));
         if show_battery {paint::battery(&base.faded(lerp(layout.clearance(bar::BATTERY),1.0,m)), bpos.0, bpos.1, env.battery, env.charging, bk);}
 
-        // 时钟：两个字号沿同一路径交叉淡化，避免逐帧换字号
-        let cpos = (lerp(pcx, hc, m), lerp(21.0, 23.0, m));
-        let a_pill = (1.0 - smoothstep(0.25, 0.6, m)) * clock_clearance;
-        let a_head = smoothstep(0.35, 0.75, m);
-        if self.settings.show_clock && a_pill > 0.0 {
-            paint::clock(&base.faded(a_pill),cpos.0,cpos.1,&clock,size::PILL_CLOCK);
-        }
-        if a_head > 0.0 {
-            paint::clock(&base.faded(a_head),cpos.0,cpos.1-0.5,&clock,size::CLOCK*fit);
+        // 同一份数字沿形变进度移动、缩放，避免两套字号交叉淡化造成短暂变暗和重影。
+        let cpos = (lerp(pcx, hc, m), lerp(21.0, 22.5, m));
+        let clock_alpha=if self.settings.show_clock {lerp(clock_clearance,1.0,m)}else{smoothstep(0.35,0.75,m)};
+        if clock_alpha > 0.0 {
+            let scale=lerp(1.0,size::CLOCK*fit/size::PILL_CLOCK,m);
+            paint::clock_scaled(&base.faded(clock_alpha),cpos.0,cpos.1,&clock,size::PILL_CLOCK,scale);
         }
         // 日期随内容淡入，从药丸方向轻轻滑出
         if reveal > 0.0 {

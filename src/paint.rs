@@ -1056,6 +1056,23 @@ pub fn clock(c:&Card,x:f32,y:f32,text:&str,size:f32) {
     c.text(number_x,y,digits,size,W::Bold,theme::WHITE,H::Left);
 }
 
+/// 复用固定字号的字形，只变换这一份时钟的绘制网格，避免过渡时叠字或生成大量字号缓存。
+pub(crate) fn clock_scaled(c:&Card,x:f32,y:f32,text:&str,size:f32,scale:f32) {
+    if (scale-1.0).abs()<0.0001 {clock(c,x,y,text,size);return;}
+    let ctx=c.ui.ctx();
+    let layer=c.painter.layer_id();
+    let start=ctx.graphics_mut(|graphics|graphics.entry(layer).next_idx().0);
+    clock(c,x,y,text,size);
+    let pivot=c.pos(x,y).to_vec2();
+    let transform=egui::emath::TSTransform{scaling:scale,translation:pivot*(1.0-scale)};
+    ctx.graphics_mut(|graphics|{
+        let shapes=graphics.entry(layer);
+        for i in start..shapes.next_idx().0 {
+            shapes.mutate_shape(egui::layers::ShapeIdx(i),|shape|shape.shape.transform(transform));
+        }
+    });
+}
+
 /// 顶栏图钉由倾斜轮廓转为竖直实心，剪贴板行内图标保持独立。
 pub fn hold_pin(c:&Card,cx:f32,cy:f32,active:f32,color:Color32) {
     let (sin,cos)=((1.0-active)*0.55).sin_cos();
