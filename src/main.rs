@@ -667,6 +667,8 @@ impl eframe::App for Shell {
         // 设置里改了岛体大小：下一帧起主窗口按新倍率栅格化，定位逻辑随像素比变化同步调整画布。
         #[cfg(windows)] eframe::set_root_viewport_scale(self.app.settings.island_scale());
         #[cfg(windows)]
+        let frame_interval=self.app.animation_frame_interval();
+        #[cfg(windows)]
         thread_local!{static AFTER_INTERACTIVE_CAPTURE:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
         #[cfg(windows)]
         if let Some(start)=_frame.interactive_frame_start {
@@ -678,7 +680,7 @@ impl eframe::App for Shell {
             self.frame_at=Instant::now();
         } else {
             // 用帧间隔限制刷新，绕过部分 Intel 驱动在垂直同步中的忙等待。
-            let delay=Duration::from_secs_f64(1.0/60.0).saturating_sub(self.frame_at.elapsed());
+            let delay=frame_interval.saturating_sub(self.frame_at.elapsed());
             if !delay.is_zero(){std::thread::sleep(delay);}
             self.frame_at=Instant::now();
         }
@@ -1032,7 +1034,7 @@ impl eframe::App for Shell {
                 });
                 let retry_full = shot.is_some() && result.is_none();
                 let startup_capture=(!self.hidden && native.waiting_for_first_layered_frame())
-                    .then(||self.frame_at+Duration::from_secs_f64(1.0/60.0));
+                    .then(||self.frame_at+frame_interval);
                 // 若首张截图没产生回调，也继续尝试，直到正常交接或走轮廓回退。
                 if let Some(deadline)=startup_capture {schedule_repaint(ctx,deadline.saturating_duration_since(Instant::now()));}
                 // 动画刚停稳时也交付最后一帧，避免最终位置延迟到下一次闲置刷新。
@@ -1055,7 +1057,7 @@ impl eframe::App for Shell {
                                     daozai::layered::readback_region(surface, self.layered_capture_bounds, ctx.pixels_per_point())
                                 });
                                 egui::UserData::new(eframe::InteractiveCapture {
-                                    deadline: self.frame_at + Duration::from_secs_f64(1.0 / 60.0),
+                                    deadline: self.frame_at + frame_interval,
                                     region,
                                 })
                             } else {Default::default()};

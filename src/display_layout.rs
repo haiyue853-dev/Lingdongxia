@@ -6,7 +6,9 @@ pub struct Bounds { pub left:i32, pub top:i32, pub right:i32, pub bottom:i32 }
 pub struct Display { pub id:String, pub label:String, pub bounds:Bounds,
     pub work:Bounds,
     /// 本屏底边注册的自动隐藏栏窗口句柄，0 表示没有。
-    pub auto_bottom:usize, pub primary:bool, pub dpi:u32 }
+    pub auto_bottom:usize, pub primary:bool, pub dpi:u32,
+    /// 当前显示模式的刷新率；0 或 1 表示系统未报告有效值。
+    pub refresh_hz:u32 }
 
 /// 岛体摆放用的屏幕范围：开启「避开顶栏」时顶边换成工作区顶边。
 /// 只认屏幕上方三分之一以内的占用，异常的工作区不会把岛推到屏幕中间。
@@ -125,7 +127,9 @@ pub fn connected()->Vec<Display>{
             let mut data=APPBARDATA{cbSize:std::mem::size_of::<APPBARDATA>() as u32,uEdge:ABE_BOTTOM,rc:r,..Default::default()};
             let auto_bottom=SHAppBarMessage(ABM_GETAUTOHIDEBAREX,&mut data);
             let work=info.monitorInfo.rcWork;
-            displays.push(Display{id:if stable_id.is_empty(){device}else{stable_id},label,bounds:Bounds{left:r.left,top:r.top,right:r.right,bottom:r.bottom},work:Bounds{left:work.left,top:work.top,right:work.right,bottom:work.bottom},auto_bottom,primary,dpi});
+            let mut mode=DEVMODEW{dmSize:std::mem::size_of::<DEVMODEW>() as u16,..Default::default()};
+            let refresh_hz=if EnumDisplaySettingsW(PCWSTR(info.szDevice.as_ptr()),ENUM_CURRENT_SETTINGS,&mut mode).as_bool(){mode.dmDisplayFrequency}else{0};
+            displays.push(Display{id:if stable_id.is_empty(){device}else{stable_id},label,bounds:Bounds{left:r.left,top:r.top,right:r.right,bottom:r.bottom},work:Bounds{left:work.left,top:work.top,right:work.right,bottom:work.bottom},auto_bottom,primary,dpi,refresh_hz});
         }
         BOOL(1)
     }
@@ -302,7 +306,7 @@ mod bottom_dock_tests {
     use crate::model::Dock;
 
     fn screen(bounds:Bounds, work:Bounds, auto_bottom:usize)->Display {
-        Display{id:"屏幕".into(),label:String::new(),bounds,work,auto_bottom,primary:bounds.left==0,dpi:144}
+        Display{id:"屏幕".into(),label:String::new(),bounds,work,auto_bottom,primary:bounds.left==0,dpi:144,refresh_hz:60}
     }
 
     #[test]
@@ -374,7 +378,7 @@ mod bottom_dock_tests {
 #[cfg(test)]
 mod top_bar_tests {
     use super::*;
-    fn display(bounds:Bounds,work_top:i32)->Display {Display{id:"d".into(),label:"d".into(),bounds,work:Bounds{top:work_top,..bounds},auto_bottom:0,primary:true,dpi:96}}
+    fn display(bounds:Bounds,work_top:i32)->Display {Display{id:"d".into(),label:"d".into(),bounds,work:Bounds{top:work_top,..bounds},auto_bottom:0,primary:true,dpi:96,refresh_hz:60}}
     #[test]
     fn avoiding_the_top_bar_starts_below_it_and_keeps_other_edges(){
         for (m,bar) in [(Bounds{left:0,top:0,right:1920,bottom:1080},28),(Bounds{left:-2560,top:-400,right:0,bottom:1040},42)] {
@@ -499,8 +503,8 @@ mod tests {
         if !displays.is_empty(){assert_eq!(displays.iter().filter(|d|d.primary).count(),1);}
     }
     #[test] fn display_selection_survives_reordering_disconnect_and_reconnect(){
-        let primary=Display{id:"internal".into(),label:"内屏".into(),bounds:Bounds{left:0,top:0,right:1920,bottom:1080},work:Bounds{left:0,top:0,right:1920,bottom:1080},auto_bottom:0,primary:true,dpi:96};
-        let external=Display{id:"external".into(),label:"外屏".into(),bounds:Bounds{left:-2560,top:-400,right:0,bottom:1040},work:Bounds{left:-2560,top:-400,right:0,bottom:1040},auto_bottom:0,primary:false,dpi:144};
+        let primary=Display{id:"internal".into(),label:"内屏".into(),bounds:Bounds{left:0,top:0,right:1920,bottom:1080},work:Bounds{left:0,top:0,right:1920,bottom:1080},auto_bottom:0,primary:true,dpi:96,refresh_hz:60};
+        let external=Display{id:"external".into(),label:"外屏".into(),bounds:Bounds{left:-2560,top:-400,right:0,bottom:1040},work:Bounds{left:-2560,top:-400,right:0,bottom:1040},auto_bottom:0,primary:false,dpi:144,refresh_hz:60};
         for displays in [vec![primary.clone(),external.clone()],vec![external.clone(),primary.clone()]] {
             assert_eq!(selected(&displays,"").unwrap().id,"internal");
             let target=selected(&displays,"external").unwrap();assert_eq!(target.id,"external");

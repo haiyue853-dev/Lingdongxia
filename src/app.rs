@@ -2415,6 +2415,14 @@ impl App {
     // ---------------------------------------------------------------
     // 每帧入口
     // ---------------------------------------------------------------
+    /// 交互动画跟随岛所在屏幕，限制在 30–240 Hz；未知显示模式沿用 60 Hz。
+    /// 外壳限帧、界面重绘和兼容渲染读回共用同一个间隔。
+    pub fn animation_frame_interval(&self) -> std::time::Duration {
+        let hz=crate::display_layout::selected(&self.displays,&self.settings.display_id).map_or(60,|display|display.refresh_hz);
+        let hz=if hz<=1 {60}else{hz.clamp(30,240)};
+        std::time::Duration::from_secs_f64(1.0/hz as f64)
+    }
+
     pub fn frame(&mut self, ui: &mut egui::Ui, win: Rect, env: &Env) -> FrameOut {
         let ctx = ui.ctx().clone();
         #[cfg(feature="sdk-js")]
@@ -3122,8 +3130,8 @@ impl App {
         #[cfg(not(feature="sdk-js"))]
         let (pinned_repaint, pinned_animating, pinned_animation_ended) = (None,false,false);
         let animating=transitioning || ambient || canvas_animating || pinned_animating || pet_visible && self.pet.state!=PetState::Sleeping;
-        // 交互形变保持 60 帧，媒体 30 帧；小表情 20 帧，睡眠 10 帧，静态界面每秒核对提醒。
-        let repaint_after=std::time::Duration::from_secs_f64(if transitioning{1.0/60.0}else if ambient{1.0/30.0}else if pet_visible{if self.pet.state==PetState::Sleeping{0.1}else{0.05}}else{1.0})
+        // 交互形变跟随显示器刷新率；媒体、小表情、睡眠和静态界面保留原省电节奏。
+        let repaint_after=std::time::Duration::from_secs_f64(if transitioning{self.animation_frame_interval().as_secs_f64()}else if ambient{1.0/30.0}else if pet_visible{if self.pet.state==PetState::Sleeping{0.1}else{0.05}}else{1.0})
             .min(canvas_repaint.unwrap_or(std::time::Duration::MAX))
             .min(pinned_repaint.unwrap_or(std::time::Duration::MAX));
         #[cfg(feature="sdk-js")]

@@ -790,7 +790,7 @@ fn top_bar_modes_preserve_legacy_settings_and_save_the_selected_display_mode(){
     use crate::model::Settings;
     let path=crate::model::config_dir().join("settings.txt");std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let bounds=crate::display_layout::Bounds{left:-1920,top:-400,right:0,bottom:680};
-    let display=crate::display_layout::Display{id:"test".into(),label:"测试屏".into(),bounds,work:crate::display_layout::Bounds{top:-368,..bounds},auto_bottom:0,primary:true,dpi:96};
+    let display=crate::display_layout::Display{id:"test".into(),label:"测试屏".into(),bounds,work:crate::display_layout::Bounds{top:-368,..bounds},auto_bottom:0,primary:true,dpi:96,refresh_hz:60};
     for enabled in [false,true] {
         std::fs::write(&path,format!("avoid_top_bar={}\n",enabled as u8)).unwrap();
         let mut settings=Settings::load();
@@ -1453,6 +1453,7 @@ struct H {
     top_bar_notice:Option<Rect>,
     animating:bool,
     interactive_transition:bool,
+    repaint_after:std::time::Duration,
     shapes:Vec<egui::epaint::ClippedShape>,
     bt: Vec<crate::bt::Device>,
     receivers: Vec<crate::bt::Device>,
@@ -1482,7 +1483,7 @@ impl H {
         std::env::set_var("DAOZAI_DATA_DIR", &dir);
         let ctx = egui::Context::default();
         let app = App::new(&ctx, Options { fetch_lyrics: false, pet_idle: 1e9 });
-        Self { ctx, app, t: 0.0, cursor: None,cmds:vec![],region:Rect::NOTHING,hit:Rect::NOTHING,top_bar_notice:None,animating:false,interactive_transition:false,shapes:Vec::new(), bt:Vec::new(),receivers:Vec::new(),media:Default::default(),power:(None,false),network:None,system_idle:None,screen_locked:false,fullscreen:false,browser_at_top:None,file_drop_zone:None,hovered_files:vec![],dropped_files:vec![] }
+        Self { ctx, app, t: 0.0, cursor: None,cmds:vec![],region:Rect::NOTHING,hit:Rect::NOTHING,top_bar_notice:None,animating:false,interactive_transition:false,repaint_after:std::time::Duration::MAX,shapes:Vec::new(), bt:Vec::new(),receivers:Vec::new(),media:Default::default(),power:(None,false),network:None,system_idle:None,screen_locked:false,fullscreen:false,browser_at_top:None,file_drop_zone:None,hovered_files:vec![],dropped_files:vec![] }
     }
     fn frame(&mut self, events: Vec<egui::Event>) {
         self.t += 1.0 / 60.0;
@@ -1520,12 +1521,13 @@ impl H {
         let top_bar_notice=&mut self.top_bar_notice;
         let animating=&mut self.animating;
         let interactive_transition=&mut self.interactive_transition;
+        let repaint_after=&mut self.repaint_after;
         let app = &mut self.app;
         let file_drop_zone=&mut self.file_drop_zone;
         let output = self.ctx.run(raw, |ctx| {
             egui::CentralPanel::default().frame(egui::Frame::new()).show(ctx, |ui| {
                 let win = Rect::from_min_size(ui.max_rect().min,Vec2::new(WIN_W,WIN_H));
-                let frame=app.frame(ui, win, &env);*region=frame.region;*hit=frame.hit;*top_bar_notice=frame.top_bar_notice;*animating=frame.animating;*interactive_transition=frame.interactive_transition;*file_drop_zone=frame.file_drop_zone;cmds.extend(frame.cmds);
+                let frame=app.frame(ui, win, &env);*region=frame.region;*hit=frame.hit;*top_bar_notice=frame.top_bar_notice;*animating=frame.animating;*interactive_transition=frame.interactive_transition;*repaint_after=frame.repaint_after;*file_drop_zone=frame.file_drop_zone;cmds.extend(frame.cmds);
             });
         });
         self.shapes=output.shapes;
@@ -1699,8 +1701,8 @@ fn island_position_drag_crosses_shared_edge_and_persists_target(){
     let b=Bounds{left:0,top:-240,right:2560,bottom:1200};
     let mut h=H::new();
     h.app.displays=vec![
-        Display{id:"A".into(),label:"左屏".into(),bounds:a,work:a,auto_bottom:0,primary:true,dpi:96},
-        Display{id:"B".into(),label:"右屏".into(),bounds:b,work:b,auto_bottom:0,primary:false,dpi:144},
+        Display{id:"A".into(),label:"左屏".into(),bounds:a,work:a,auto_bottom:0,primary:true,dpi:96,refresh_hz:60},
+        Display{id:"B".into(),label:"右屏".into(),bounds:b,work:b,auto_bottom:0,primary:false,dpi:144,refresh_hz:60},
     ];
     h.app.settings.display_id="A".into();
     h.app.settings.save();
@@ -1801,7 +1803,7 @@ fn bottom_dock_drag_snaps_at_taskbar_top_before_cursor_enters_taskbar() {
     let bounds=Bounds{left:0,top:0,right:1920,bottom:1080};
     let work=Bounds{bottom:968,..bounds};
     let mut h=H::new();
-    h.app.displays=vec![Display{id:"primary".into(),label:String::new(),primary:true,dpi:96,bounds,work,auto_bottom:0}];
+    h.app.displays=vec![Display{id:"primary".into(),label:String::new(),primary:true,dpi:96,bounds,work,auto_bottom:0,refresh_hz:60}];
     let start=island_drag_header(&mut h,bounds,1.0);
     island_drag_frame(&mut h,bounds,1.0,Some(start),Some(true));
     let end=Pos2::new(1050.0,work.bottom as f32-8.0);
@@ -1816,7 +1818,7 @@ fn island_position_drag_below_a_top_bar_switches_edges_like_the_bare_screen(){
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
     use crate::model::{Dock,Settings};
     let monitor=crate::display_layout::Bounds{left:0,top:0,right:1920,bottom:1080};
-    let display=crate::display_layout::Display{id:"d".into(),label:"d".into(),bounds:monitor,work:crate::display_layout::Bounds{top:28,..monitor},auto_bottom:0,primary:true,dpi:96};
+    let display=crate::display_layout::Display{id:"d".into(),label:"d".into(),bounds:monitor,work:crate::display_layout::Bounds{top:28,..monitor},auto_bottom:0,primary:true,dpi:96,refresh_hz:60};
     let bounds=crate::display_layout::placement_bounds(&display,true);
     for to in [Dock::Left,Dock::Right] {
         let mut h=H::new();h.app.settings.save();
@@ -3391,6 +3393,57 @@ fn wheel_clipboard_stays_at_both_edges() {
         }
     }
 }
+#[test]
+fn hover_morph_tracks_display_refresh_then_returns_to_idle() {
+    use crate::display_layout::{Bounds, Display};
+    use std::time::Duration;
+    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+    for (refresh_hz,expected_hz) in [(60,60),(120,120),(144,144),(200,200),(240,240),(0,60),(1,60),(1000,240)] {
+        let mut h=H::new();
+        h.app.set_pet(false);
+        let bounds=Bounds{left:0,top:0,right:1920,bottom:1080};
+        h.app.displays=vec![Display{id:"test".into(),label:String::new(),bounds,work:bounds,auto_bottom:0,primary:true,dpi:96,refresh_hz}];
+        let expected=Duration::from_secs_f64(1.0/expected_hz as f64);
+        for cursor in [Some(Pos2::new(WIN_W/2.0,12.0)),None] {
+            h.cursor=cursor;
+            let mut moving=0;
+            for _ in 0..180 {
+                let before=h.app.progress();
+                h.frame(vec![]);
+                if (h.app.progress()-before).abs()>0.005 {
+                    assert_eq!(h.repaint_after,expected,"{refresh_hz} Hz 屏幕上的展开和收起应使用显示器节奏");
+                    moving+=1;
+                }
+            }
+            assert!(moving>4);
+            assert!(!h.interactive_transition,"停稳后应结束高刷过渡");
+        }
+        assert_eq!(h.repaint_after,Duration::from_secs(1),"静止且无宠物时不应持续高刷");
+    }
+}
+
+#[test]
+fn hover_morph_changes_pacing_when_the_selected_display_changes() {
+    use crate::display_layout::{Bounds, Display};
+    use std::time::Duration;
+    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+    let mut h=H::new();
+    let bounds=Bounds{left:0,top:0,right:1920,bottom:1080};
+    let primary=Display{id:"primary".into(),label:String::new(),bounds,work:bounds,auto_bottom:0,primary:true,dpi:96,refresh_hz:60};
+    let fast=Display{id:"fast".into(),primary:false,refresh_hz:200,..primary.clone()};
+    h.app.displays=vec![primary,fast];
+    h.cursor=Some(Pos2::new(WIN_W/2.0,12.0));
+    for _ in 0..20 {h.frame(vec![]);}
+    assert!(h.interactive_transition);
+    assert_eq!(h.repaint_after,Duration::from_secs_f64(1.0/60.0));
+    h.app.settings.display_id="fast".into();
+    h.frame(vec![]);
+    assert_eq!(h.repaint_after,Duration::from_millis(5));
+    h.app.settings.display_id="disconnected".into();
+    h.frame(vec![]);
+    assert_eq!(h.repaint_after,Duration::from_secs_f64(1.0/60.0),"已断开屏幕应退回主屏节奏");
+}
+
 #[test]
 fn hover_morph_keeps_interactive_frames_after_input_stops() {
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
@@ -5728,8 +5781,8 @@ fn display_choice_saves_and_keeps_disconnected_selection(){
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());let mut h=H::new();h.app.settings_open=true;h.app.settings_tab=crate::extras::SETTINGS_TAB_POSITION;h.ctx.set_embed_viewports(false);
     let bounds=crate::display_layout::Bounds{left:0,top:0,right:1920,bottom:1080};
     h.app.displays=vec![
-        crate::display_layout::Display{id:"internal".into(),label:"显示器 1 · 主屏".into(),bounds,work:bounds,auto_bottom:0,primary:true,dpi:96},
-        crate::display_layout::Display{id:r"\\?\DISPLAY#external".into(),label:"显示器 2 · 外接屏".into(),bounds,work:bounds,auto_bottom:0,primary:false,dpi:96},
+        crate::display_layout::Display{id:"internal".into(),label:"显示器 1 · 主屏".into(),bounds,work:bounds,auto_bottom:0,primary:true,dpi:96,refresh_hz:60},
+        crate::display_layout::Display{id:r"\\?\DISPLAY#external".into(),label:"显示器 2 · 外接屏".into(),bounds,work:bounds,auto_bottom:0,primary:false,dpi:96,refresh_hz:60},
     ];
     let mut raster=crate::preview_raster::Raster::new(690,560);
     fn frame(h:&mut H,raster:&mut crate::preview_raster::Raster,events:Vec<egui::Event>){
