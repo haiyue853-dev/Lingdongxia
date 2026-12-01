@@ -16,6 +16,11 @@ name = "daozai"
 path = "src/main.rs"
 
 [[bin]]
+name = "daozai-lite"
+path = "src/main.rs"
+required-features = ["lite"]
+
+[[bin]]
 name = "daozai-codex-adapter"
 path = "src/bin/daozai-codex-adapter.rs"
 
@@ -26,6 +31,7 @@ path = "src/bin/daozai-record/main.rs"
 required-features = ["record"]
 
 [features]
+lite = []
 record = []
 sdk-js = ["dep:ab_glyph"]
 sdk-material = [

@@ -5,6 +5,13 @@
 //! - `model` / `lyrics` / `smtc` / `icons`：数据、歌词、系统媒体、文件图标
 //! - `native` / `tray`：仅 Windows 的窗口区域、命中穿透与托盘
 
+#[cfg(all(test, feature = "lite"))]
+mod lite_tests;
+pub mod edition;
+
+#[cfg(all(feature="lite",any(feature="sdk-js",feature="sdk-material",feature="sdk-wasm")))]
+compile_error!("精简版请单独使用 --features lite，不包含插件和材质运行时。");
+
 #[cfg(any(feature="sdk-js",feature="sdk-wasm"))]
 #[path="../spike/mod.rs"]
 pub mod sdk_spike;

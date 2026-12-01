@@ -108,12 +108,17 @@ struct Shell {
     mail_sig: Option<(bool, u32, Vec<daozai::mail::Account>)>,
     /// v0.5.6：日程（CalDAV）服务与上次下发的配置。
     /// 日程模块开启时才存在。
+    #[cfg(not(feature = "lite"))]
     cal: Option<daozai::calendar::Service>,
+    #[cfg(not(feature = "lite"))]
     cal_sig: Option<(Vec<daozai::calendar::Config>, bool)>,
     /// 置物架模块开启且记录剪贴板时才监听系统剪贴板。
     clipboard_watch: Option<daozai::clipboard::Watcher>,
+    #[cfg(not(feature = "lite"))]
     quota: daozai::quota::Service,
+    #[cfg(not(feature = "lite"))]
     quota_sig: Option<(bool,Vec<daozai::quota::Account>)>,
+    #[cfg(not(feature = "lite"))]
     quota_at: PollClock,
 }
 
@@ -124,8 +129,11 @@ impl Shell {
     fn reconcile_modules(&mut self,ctx:&egui::Context){
         let mail_on=self.app.module_on(app::MAIL_PAGE);
         if mail_on!=self.mail.is_some() {self.mail=mail_on.then(daozai::mail::Service::start);self.mail_sig=None;}
-        let cal_on=self.app.module_on(app::CALENDAR_PAGE);
-        if cal_on!=self.cal.is_some() {self.cal=cal_on.then(daozai::calendar::Service::start);self.cal_sig=None;}
+        #[cfg(not(feature = "lite"))]
+        {
+            let cal_on=self.app.module_on(app::CALENDAR_PAGE);
+            if cal_on!=self.cal.is_some() {self.cal=cal_on.then(daozai::calendar::Service::start);self.cal_sig=None;}
+        }
         let clipboard_on=self.app.clipboard_active();
         if clipboard_on!=self.clipboard_watch.is_some() {
             self.clipboard_watch=if clipboard_on {let ctx=ctx.clone();daozai::clipboard::watch(self.app.clipboard.clone(),move||ctx.request_repaint())}else{None};
@@ -279,12 +287,13 @@ impl Shell {
         if !quota_demo{app.migrate_merged_switches();}
         diagnostics::startup("启动剪贴板记录");
         if std::env::args().any(|arg|arg=="--settings"){app.open_settings();}
+        #[cfg(not(feature = "lite"))]
         if std::env::args().any(|arg|arg=="--calendar"){app.open_calendar(None);}
         #[cfg(feature="record")]
         if std::env::var("DAOZAI_MAIL_DEMO").is_ok(){app.mail_demo();}
-        #[cfg(feature="record")]
+        #[cfg(all(feature="record", not(feature="lite")))]
         if std::env::var("DAOZAI_CAL_DEMO").is_ok(){app.calendar_demo();}
-        #[cfg(feature="record")]
+        #[cfg(all(feature="record", not(feature="lite")))]
         if let Ok(mode)=std::env::var("DAOZAI_QUOTA_DEMO"){app.quota_demo(&mode);}
         diagnostics::startup("初始化媒体和托盘");
         let media = smtc::shared();
@@ -296,7 +305,7 @@ impl Shell {
             minimal: app.settings.minimal,
         })};
         diagnostics::startup("初始化通知监听");
-        #[cfg(windows)]
+        #[cfg(all(windows, not(feature = "lite")))]
         app.start_plugin_notices(&cc.egui_ctx);
         #[cfg(windows)]
         let incoming=if app.settings.read_notifications {match daozai::system::connect_with_settings(cc.egui_ctx.clone(),&app.settings){Ok(rx)=>Some(rx),Err(e)=>{app.listener_status=daozai::tr!("Windows 无法读取通知：{}", "Could not read Windows notifications: {}";e.code());None}}}else{None};
@@ -304,7 +313,8 @@ impl Shell {
         diagnostics::startup("创建后台采样与窗口");
         let initial_input=None;
         #[cfg(windows)] let system_state=daozai::system::Snapshot::default();
-        #[cfg(windows)] let system_rx=daozai::system::observe(cc.egui_ctx.clone(),system_state.clone(),initial_input);
+        #[cfg(all(windows, not(feature = "lite")))] let system_rx=daozai::system::observe(cc.egui_ctx.clone(),system_state.clone(),initial_input);
+        #[cfg(all(windows, feature = "lite"))] let system_rx={let (_,rx)=std::sync::mpsc::channel();rx};
         // 岛体大小只作用于主窗口，在首帧之前生效，避免启动时先按 100% 闪一下。
         #[cfg(windows)] eframe::set_root_viewport_scale(app.settings.island_scale());
         #[cfg(windows)]
@@ -397,7 +407,8 @@ impl Shell {
             #[cfg(windows)] system_rx,
             fullscreen:None,
             input_state:daozai::input::Monitor::new(initial_input),
-            #[cfg(windows)] input_keys:daozai::input::Shortcuts::start(),
+            #[cfg(all(windows, not(feature = "lite")))] input_keys:daozai::input::Shortcuts::start(),
+            #[cfg(all(windows, feature = "lite"))] input_keys:None,
             #[cfg(windows)] incoming,
             #[cfg(windows)] messengers:Default::default(),
             #[cfg(windows)] unread_at:PollClock::default(),
@@ -431,10 +442,17 @@ impl Shell {
             volume_quiet: PollClock::default(),
             mail: None,
             mail_sig: None,
+            #[cfg(not(feature = "lite"))]
             cal: None,
+            #[cfg(not(feature = "lite"))]
             cal_sig: None,
             clipboard_watch: None,
-            quota: daozai::quota::Service::start(), quota_sig: None, quota_at: PollClock::default(),
+            #[cfg(not(feature = "lite"))]
+            quota: daozai::quota::Service::start(),
+            #[cfg(not(feature = "lite"))]
+            quota_sig: None,
+            #[cfg(not(feature = "lite"))]
+            quota_at: PollClock::default(),
         }
     }
 
@@ -445,11 +463,15 @@ impl Shell {
         for e in events {
             match e {
                 Event::OpenSettings=>self.app.open_settings(),
+                #[cfg(not(feature = "lite"))]
                 Event::OpenCalendar=>self.app.open_calendar(None),
+                #[cfg(not(feature = "lite"))]
                 Event::TogglePet => {
                     self.app.set_pet(!self.app.settings.pet);
                     self.app.say(if self.app.settings.pet { daozai::tr!("吉祥物已打开", "Mascot enabled") } else { daozai::tr!("吉祥物已关闭", "Mascot disabled") });
                 }
+                #[cfg(feature = "lite")]
+                Event::OpenCalendar | Event::TogglePet => {},
                 Event::ToggleMinimal => {
                     self.app.set_minimal(!self.app.settings.minimal);
                     self.app.say(if self.app.settings.minimal { daozai::tr!("极简刘海已打开", "Minimal notch enabled") } else { daozai::tr!("极简刘海已关闭", "Minimal notch disabled") });
@@ -508,6 +530,7 @@ impl Shell {
         }
         let (clock, today, date) = local_now();
         // 电量变化很慢，每 5 秒读一次就够
+        #[cfg(not(feature = "lite"))]
         if self.sys.2.ready(Duration::from_secs(5)) {
             let (b, c) = read_power();
             if self.app.settings.show_battery && self.sys.0.is_some() && self.sys.1!=c && self.app.settings.system_hud {self.app.alert(if c {"电源已连接"}else{"已切换电池供电"},b.map(|v|daozai::tr!("当前电量 {v}%", "Battery {v}%";)).unwrap_or_else(||daozai::tr!("桌面电源状态已更新", "Power status changed").into()),5,false);}
@@ -563,8 +586,8 @@ impl Shell {
                 #[cfg(not(windows))] {false}
             },
             idle_seconds: {
-                #[cfg(windows)] {Some(daozai::system::idle_seconds())}
-                #[cfg(not(windows))] {None}
+                #[cfg(all(windows, not(feature = "lite")))] {Some(daozai::system::idle_seconds())}
+                #[cfg(any(not(windows), feature = "lite"))] {None}
             },
             screen_locked,
             recording: false,
@@ -621,7 +644,7 @@ impl eframe::App for Shell {
         let update_start=Instant::now();
         #[cfg(all(windows, feature = "sdk-js", feature = "sdk-material"))]
         self.reconcile_material(ctx, _frame.wgpu_render_state());
-        #[cfg(windows)]
+        #[cfg(all(windows, not(feature = "lite")))]
         self.app.poll_plugin_notices();
         daozai::resources::FRAMES.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
         let frame_start=Instant::now();
@@ -747,6 +770,11 @@ impl eframe::App for Shell {
         }
         #[cfg(windows)]
         {
+            #[cfg(feature = "lite")]
+            if foreground_changed || refresh {
+                // 精简版不采样音量、网络或输入法；沿用低频定位节奏检查全屏避让。
+                self.fullscreen=daozai::system::fullscreen();
+            }
             while let Ok(observation)=self.system_rx.try_recv(){
                 let next=observation.input;
                 let manual=next.is_some_and(|state|self.input_keys.as_ref().is_some_and(|keys|keys.allows(state.context)));
@@ -913,10 +941,11 @@ impl eframe::App for Shell {
         }
         // 日程连接或自动同步开关变化时下发给工作线程。
         // 录制/截图演示用的是假账号，别让真服务去连（会立刻失败、把状态改成红色）。
-        #[cfg(feature="record")]
+        #[cfg(all(feature="record", not(feature="lite")))]
         let cal_demo=std::env::var("DAOZAI_CAL_DEMO").is_ok();
-        #[cfg(not(feature="record"))]
+        #[cfg(all(not(feature="record"), not(feature="lite")))]
         let cal_demo=false;
+        #[cfg(not(feature = "lite"))]
         if let Some(service)=&self.cal {
             let auto_sync=self.app.settings.calendar_auto_sync;
             let cal_same=self.cal_sig.as_ref().is_some_and(|(known,known_sync)|*known_sync==auto_sync && if cal_demo{known.is_empty()}else{self.app.calendar_configs_match(known)});
@@ -927,8 +956,9 @@ impl eframe::App for Shell {
             }
             while let Some(ev)=service.try_recv(){self.app.calendar_event(ev);}
         }
-        #[cfg(feature="record")] let quota_demo=std::env::var("DAOZAI_QUOTA_DEMO").is_ok();
-        #[cfg(not(feature="record"))] let quota_demo=false;
+        #[cfg(all(feature="record", not(feature="lite")))] let quota_demo=std::env::var("DAOZAI_QUOTA_DEMO").is_ok();
+        #[cfg(all(not(feature="record"), not(feature="lite")))] let quota_demo=false;
+        #[cfg(not(feature = "lite"))]
         if !quota_demo {
             let (active,config)=(self.app.quota_active(),self.app.quota_config());
             if !self.quota_sig.as_ref().is_some_and(|known|quota_sig_matches(known,active,config)) || self.quota_at.ready(Duration::from_secs(180)){
@@ -1132,6 +1162,7 @@ impl eframe::App for Shell {
         }
         for cmd in out.cmds {
             match cmd {
+                #[cfg(not(feature = "lite"))]
                 Cmd::Media(t) => {
                     if !self.app.module_on(app::MUSIC_PAGE) {continue;}
                     self.media_fast_until=Some(Instant::now()+Duration::from_secs(3));self.media_enabled.set_interval(smtc::POLL_FAST);
@@ -1145,6 +1176,7 @@ impl eframe::App for Shell {
                         Ok(Some(rx))=>self.seek_rx=Some((message,rx)),Ok(None)=>{},Err(())=>self.app.say(daozai::tr!("播放器正在响应，请稍后重试", "The music app is busy. Try again shortly.")),
                     }
                 }
+                #[cfg(not(feature = "lite"))]
                 Cmd::MusicVolume(command,source)=>{
                     if !self.app.module_on(app::MUSIC_PAGE) {continue;}
                     self.media_fast_until=Some(Instant::now()+Duration::from_secs(3));self.media_enabled.set_interval(smtc::POLL_FAST);
@@ -1154,7 +1186,7 @@ impl eframe::App for Shell {
                         _=>self.app.say(daozai::tr!("音乐应用音量暂不可调，请稍后重试", "Music app volume is unavailable. Try again shortly.")),
                     }
                 }
-                #[cfg(windows)]
+                #[cfg(all(windows, not(feature = "lite")))]
                 Cmd::OpenPluginNotice{source,id,session}=>{
                     self.app.request_plugin_notice_open(&source,&id,&session);
                 }
@@ -1192,6 +1224,7 @@ impl eframe::App for Shell {
                         if open_path(std::path::Path::new(&url)).is_err(){self.app.say(daozai::tr!("无法打开默认浏览器，请检查 Windows 默认应用设置", "Could not open the browser. Check the Windows default apps."));}
                     }
                 },
+                #[cfg(not(feature = "lite"))]
                 Cmd::CalendarImport=>{
                     #[cfg(windows)] match daozai::system::pick_files_for(daozai::tr!("选择要导入的日历文件（.ics）", "Choose calendar files to import (.ics)"),true){
                         Ok(files)=>if !files.is_empty(){
@@ -1205,33 +1238,40 @@ impl eframe::App for Shell {
                         Err(e)=>self.app.say(daozai::tr!("无法选择文件：{}", "Could not select files: {}";e.code())),
                     }
                 },
+                #[cfg(not(feature = "lite"))]
                 Cmd::AddFiles=>{
                     #[cfg(windows)] match daozai::system::pick_files(){Ok(files)=>if !files.is_empty(){self.app.on_drop(files);self.app.show_page(3);},Err(e)=>self.app.say(daozai::tr!("无法选择文件：{}", "Could not select files: {}";e.code()))}
                 },
+                #[cfg(not(feature = "lite"))]
                 Cmd::DragFile(p)=>{
                     #[cfg(windows)] if let Err(e)=daozai::system::drag_file(&p){self.app.say(daozai::tr!("无法拖出文件：{}", "Could not drag out the file: {}";e.code()));}
                     ctx.input_mut(|i| i.pointer=Default::default());
                 },
                 Cmd::DisconnectNotifications=>{#[cfg(windows)]{self.incoming=None;self.app.settings.read_notifications=false;self.app.settings.save();self.app.listener_status=daozai::tr!("已断开，不再读取 Windows 通知", "Disconnected from Windows notifications").into();}},
                 Cmd::Reveal(p)=>{let _=daozai::child_process::spawn(std::process::Command::new("explorer.exe").arg(format!("/select,{}",p.display())));},
+                #[cfg(not(feature = "lite"))]
                 Cmd::QuotaChooseFile=>{
                     #[cfg(windows)] match daozai::system::pick_files_for(daozai::tr!("选择 AI 账号的登录 JSON 文件", "Choose the AI account sign-in JSON file"),false){Ok(files)=>if let Some(path)=files.into_iter().next(){self.app.quota_set_source(path);},Err(_)=>self.app.say(daozai::tr!("无法选择登录文件", "Could not select the sign-in file"))}
                 },
+                #[cfg(not(feature = "lite"))]
                 Cmd::QuotaRefresh=>{
                     if self.quota_at.ready(Duration::from_secs(15)) {
                         let (active,config)=(self.app.quota_active(),self.app.quota_config());let accounts:Vec<_>=config.accounts.iter().filter(|a|active && a.enabled).cloned().collect();
                         if self.quota.refresh(accounts.clone()){self.app.quota_pending(&accounts);self.quota_at=PollClock::now();}
                     }else{self.app.say(daozai::tr!("请稍后再刷新", "Try refreshing again shortly"));}
                 },
+                #[cfg(not(feature = "lite"))]
                 Cmd::QuotaConnected=>{self.quota_sig=None;},
                 Cmd::SetAutostart(on)=>{
                     #[cfg(windows)] self.set_autostart(on);
                     #[cfg(not(windows))] let _=on;
                 },
+                #[cfg(not(feature = "lite"))]
                 Cmd::SetVolume(v)=>{
                     #[cfg(windows)] daozai::system::set_volume(v);
                     self.volume_quiet=PollClock::now();
                 },
+                #[cfg(not(feature = "lite"))]
                 Cmd::ToggleMute=>{
                     #[cfg(windows)] daozai::system::toggle_mute();
                     self.volume_quiet=PollClock::now();
@@ -1239,6 +1279,7 @@ impl eframe::App for Shell {
                 Cmd::Copy(text)=>{ctx.copy_text(text);self.app.say(daozai::tr!("已复制", "Copied"));},
                 Cmd::Notify(title,body,sound)=>{
                     #[cfg(windows)] {
+                        #[cfg(not(feature = "lite"))]
                         if sound==app::NotificationSound::Health {daozai::tray::play_health_sound();}
                         if let Some(tray)=&self.tray {
                             tray.notify(App::notification_title(&title),App::notification_body(&title,&body).as_ref(),sound==app::NotificationSound::System);
@@ -1257,9 +1298,13 @@ impl eframe::App for Shell {
                 },
                 Cmd::MailTest(account,password)=>match &self.mail {Some(mail)=>mail.test(account,password),None=>self.app.say(module_off())},
                 Cmd::MailManage(request)=>match &self.mail {Some(mail)=>mail.manage(request),None=>self.app.say(module_off())},
+                #[cfg(not(feature = "lite"))]
                 Cmd::CalendarTest(cfg,password)=>match &self.cal {Some(cal)=>cal.test(cfg,password),None=>self.app.say(module_off())},
+                #[cfg(not(feature = "lite"))]
                 Cmd::CalendarSync=>match &self.cal {Some(cal)=>cal.sync_now(),None=>self.app.say(module_off())},
+                #[cfg(not(feature = "lite"))]
                 Cmd::CalendarMonth(month)=>if let Some(cal)=&self.cal {cal.view_month(month);},
+                #[cfg(not(feature = "lite"))]
                 Cmd::CalendarForget=>{
                     if let Err(error)=daozai::calendar::forget_config(){self.app.say(&error);continue;}
                     if let Some(old)=self.app.forget_calendar(){daozai::calendar::secrets::delete(&old);}
@@ -1269,6 +1314,13 @@ impl eframe::App for Shell {
                         self.cal_sig=Some((configs,self.app.settings.calendar_auto_sync));
                     }
                 },
+                #[cfg(all(windows, feature = "lite"))]
+                Cmd::OpenPluginNotice{..}=>{},
+                #[cfg(feature = "lite")]
+                Cmd::Media(_) | Cmd::MusicVolume(..) | Cmd::SetVolume(_) | Cmd::ToggleMute
+                    | Cmd::AddFiles | Cmd::DragFile(_) | Cmd::QuotaChooseFile | Cmd::QuotaRefresh
+                    | Cmd::QuotaConnected | Cmd::CalendarImport | Cmd::CalendarTest(..)
+                    | Cmd::CalendarSync | Cmd::CalendarMonth(_) | Cmd::CalendarForget => {},
                 Cmd::Focus => ctx.send_viewport_cmd(egui::ViewportCommand::Focus),
             }
         }
@@ -1773,7 +1825,7 @@ fn run() -> eframe::Result<()> {
     // 单实例（与原版同名互斥体）
     #[cfg(windows)]
     if !profiling_island() && !daozai::tray::single_instance() {
-        if !daozai::tray::activate_existing(std::env::args().any(|arg|arg=="--calendar")) {
+        if !daozai::tray::activate_existing(!cfg!(feature="lite") && std::env::args().any(|arg|arg=="--calendar")) {
             diagnostics::report("岛仔已在运行，但暂时无法打开窗口。\n请稍后重试；若仍无法打开，请在任务管理器的“详细信息”中结束 daozai.exe 后重试。", "已有实例可能正在启动或已无响应。请稍后重试；若仍无法打开，请在任务管理器的“详细信息”中结束 daozai.exe，再重新启动。");
         }
         return Ok(());
