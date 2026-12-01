@@ -564,6 +564,7 @@ struct Crop {
     front_pixels: Vec<u8>,
     bridge: Option<crate::layered::Layered>,
     bridge_visible: bool,
+    pending_region: Option<(i32,i32,i32,i32)>,
     drag_wake: Arc<Mutex<PointerWake>>,
 }
 
@@ -845,6 +846,20 @@ impl Window {
     pub fn begin_crop_frame(&mut self, front_ready:bool) {
         self.crop.front_ready=front_ready;
         if front_ready && self.crop.bridge_visible {
+            // 调整外框时临时剪区覆盖新旧坐标。恢复主窗口透明合成前，
+            // 先换成刚刚交换的那一帧的剪区，否则合成器可能显示一帧侧边黑矩形。
+            if let Some((l,t,r,b))=self.crop.pending_region {
+                unsafe {
+                    let region=CreateRectRgn(l,t,r,b);
+                    if SetWindowRgn(self.hwnd,region,false)==0 {
+                        let _=DeleteObject(region);
+                        return;
+                    }
+                }
+                self.region=(l,t,r,b);
+                self.glass=None;
+                self.crop.pending_region=None;
+            }
             // 新尺寸的主窗口已完成上一帧的交换，旧画面可以撤下。
             if let Some(layer)=&mut self.crop.bridge {layer.detach(self.hwnd);}
             self.crop.bridge_visible=false;
@@ -924,6 +939,8 @@ impl Window {
                 target.right-target.left,target.bottom-target.top,SWP_NOACTIVATE|SWP_NOZORDER|SWP_FRAMECHANGED);
             let preserved=RESIZING_CROP.replace(None).is_some_and(|(_,preserved)|preserved);
             if result.is_err() {return false;}
+            self.crop.pending_region=Some((frame.left-target.left,frame.top-target.top,
+                frame.right-target.left,frame.bottom-target.top));
             self.crop.applied=(Some(target)!=self.crop.full).then_some(target);
             self.crop.managed_surface=true;
             if !preserved {
@@ -944,6 +961,7 @@ impl Window {
         if unsafe {SetWindowPos(self.hwnd,None,canvas.left,canvas.top,canvas.right-canvas.left,canvas.bottom-canvas.top,
             SWP_NOACTIVATE|SWP_NOZORDER|SWP_NOCOPYBITS)}.is_err() {return false;}
         self.crop.applied=None;
+        self.crop.pending_region=None;
         self.crop.canvas_changed=false;
         self.region=(i32::MIN,0,0,0);
         self.glass=None;
@@ -1761,6 +1779,44 @@ mod tests {
         assert_eq!(file_drag_region(island,None,true),island,"关闭置物架或隐藏岛时不接收外围拖放");
         let expanded=(64,0,576,220);
         assert_eq!(file_drag_region(expanded,Some(zone),true),expanded,"展开后的文件区不应被感应区裁掉");
+    }
+
+    #[test]
+    fn crop_bridge_restores_painted_region_before_showing_owner() {
+        use windows::Win32::Graphics::Gdi::GetWindowRgnBox;
+        let _guard=NATIVE_STATE_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+        thread_local!{static REVEALED:std::cell::RefCell<Vec<RECT>>=const{std::cell::RefCell::new(Vec::new())};}
+        unsafe extern "system" fn observe(hwnd:HWND,msg:u32,wp:WPARAM,lp:LPARAM,_id:usize,_data:usize)->LRESULT {
+            if msg==WM_STYLECHANGING && wp.0 as i32==GWL_EXSTYLE.0 {
+                let style=&*(lp.0 as *const STYLESTRUCT);
+                if style.styleOld&WS_EX_LAYERED.0!=0 && style.styleNew&WS_EX_LAYERED.0==0 {
+                    let mut region=RECT::default();GetWindowRgnBox(hwnd,&mut region);
+                    REVEALED.with_borrow_mut(|regions|regions.push(region));
+                }
+            }
+            DefSubclassProc(hwnd,msg,wp,lp)
+        }
+        unsafe {
+            let hwnd=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_LAYERED,
+                windows::core::w!("STATIC"),None,WS_POPUP,-10000,-10000,200,120,None,None,None,None).unwrap();
+            SetLayeredWindowAttributes(hwnd,windows::Win32::Foundation::COLORREF(0),1,LWA_ALPHA).unwrap();
+            assert!(SetWindowSubclass(hwnd,Some(observe),1,0).as_bool());
+            let conservative=CreateRectRgn(-80,0,600,120);assert_ne!(SetWindowRgn(hwnd,conservative,false),0);
+            let painted=(12,0,188,108);
+            let mut native=Window{hwnd,capture_exclusion:Default::default(),
+                crop:Crop{bridge:Some(crate::layered::Layered::new().unwrap()),bridge_visible:true,pending_region:Some(painted),..Default::default()},
+                layering:Layering::Pending,region:(-80,0,600,120),expanded:true,hook:HWINEVENTHOOK::default(),page_wheel_hook:None,
+                browser_state:(None,PollClock::now()),drag_capture:Default::default(),glass:None,backdrop:None,
+                blur:false,blur_unavailable:false,opaque_surface:false,outline:ShapeAlpha::default()};
+            native.begin_crop_frame(false);
+            assert!(REVEALED.with_borrow(|regions|regions.is_empty()),"新画面未交换前不能撤走过渡层");
+            native.begin_crop_frame(true);
+            let shown=REVEALED.with_borrow(|regions|regions.clone());
+            let _=RemoveWindowSubclass(hwnd,Some(observe),1);
+            drop(native);DestroyWindow(hwnd).unwrap();
+            assert_eq!(shown,vec![RECT{left:painted.0,top:painted.1,right:painted.2,bottom:painted.3}],
+                "撤走过渡层时不能暴露横跨整个岛体高度的临时宽矩形");
+        }
     }
 
     #[test]
