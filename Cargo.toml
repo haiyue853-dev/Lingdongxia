@@ -162,3 +162,9 @@ lto = true
 codegen-units = 1
 strip = true
 panic = "abort"
+
+# 精简版保持优化构建，使用并行代码生成和 ThinLTO 缩短本机迭代。
+[profile.lite]
+inherits = "release"
+lto = "thin"
+codegen-units = 8
