@@ -3013,6 +3013,39 @@ fn hover_clock_keeps_one_opaque_digit_layer_through_the_morph() {
 }
 
 #[test]
+fn collapsing_clock_stays_inside_the_current_island() {
+    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+    for browser in [false,true] {for hz in [60.0,200.0] {
+        let mut h=H::new();
+        h.app.settings.browser_minimal=browser;
+        h.app.settings.show_clock=true;
+        h.app.settings.minimal=false;
+        h.browser_at_top=Some(browser);
+        for _ in 0..60 {h.frame(vec![]);}
+        for dwell in [1.2,0.35,0.6,0.25] {
+            for (cursor,seconds) in [(Some(Pos2::new(WIN_W/2.0,if browser{2.0}else{12.0})),dwell),(None,1.2)] {
+                h.cursor=cursor;
+                for _ in 0..(seconds*hz) as usize {
+                    h.t+=1.0/hz-1.0/60.0;
+                    h.frame(cursor.map(egui::Event::PointerMoved).into_iter().collect());
+                    let win=Rect::from_min_size(Pos2::ZERO,Vec2::new(WIN_W,WIN_H));
+                    let body=h.app.island_rect(win,h.app.w.pos,h.app.h.pos);
+                    for shape in &h.shapes {
+                        if let egui::Shape::Text(text)=&shape.shape {
+                            if text.galley.text()=="09:41" {
+                                let ink=text.visual_bounding_rect();
+                                assert!(body.expand(1.0).contains_rect(ink),
+                                    "{hz} Hz，浏览器={browser}，展开={}，进度 {}：数字 {ink:?} 超出岛体 {body:?}",h.app.open,h.app.progress());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }}
+}
+
+#[test]
 fn browser_minimal_preserves_preferences_and_restores_the_previous_mode(){
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());let mut h=H::new();
     h.app.settings.pet=true;h.app.settings.minimal=false;h.browser_at_top=Some(true);
