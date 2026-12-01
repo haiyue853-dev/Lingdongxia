@@ -661,13 +661,13 @@ impl Window {
     fn capture_targets(&self) -> capture::Targets {
         use capture::Target;
         [
-            Some(Target { hwnd: self.hwnd, name: "岛仔主窗口" }),
+            Some(Target { hwnd: self.hwnd, name: "灵动匣主窗口" }),
             match &self.layering {
-                Layering::Active(layered) => Some(Target { hwnd: layered.display(), name: "岛仔分层显示窗口" }),
+                Layering::Active(layered) => Some(Target { hwnd: layered.display(), name: "灵动匣分层显示窗口" }),
                 _ => None,
             },
-            self.crop.bridge.as_ref().map(|layer| Target { hwnd: layer.display(), name: "岛仔裁剪过渡窗口" }),
-            self.backdrop.as_ref().map(|backdrop| Target { hwnd: backdrop.hwnd(), name: "岛仔毛玻璃底板" }),
+            self.crop.bridge.as_ref().map(|layer| Target { hwnd: layer.display(), name: "灵动匣裁剪过渡窗口" }),
+            self.backdrop.as_ref().map(|backdrop| Target { hwnd: backdrop.hwnd(), name: "灵动匣毛玻璃底板" }),
         ]
     }
 
@@ -869,7 +869,7 @@ impl Window {
         }
         if self.crop.bridge.is_none() {
             if let Ok(layered) = crate::layered::Layered::new() {
-                self.apply_capture_to_new_window(layered.display(), "岛仔裁剪过渡窗口");
+                self.apply_capture_to_new_window(layered.display(), "灵动匣裁剪过渡窗口");
                 self.crop.bridge = Some(layered);
             }
         }
@@ -996,7 +996,7 @@ impl Window {
             if real && !rgba.chunks_exact(4).any(|pixel|pixel[3]!=0) {return None;}
             match crate::layered::Layered::new() {
                 Ok(mut layered)=>{
-                    let target = capture::Target { hwnd: layered.display(), name: "岛仔分层显示窗口" };
+                    let target = capture::Target { hwnd: layered.display(), name: "灵动匣分层显示窗口" };
                     self.apply_capture_to_new_window(target.hwnd, target.name);
                     let targets = self.capture_targets();
                     let hwnd = self.hwnd;
@@ -1029,7 +1029,7 @@ impl Window {
         let Layering::Active(layered)=&mut self.layering else {return Some(false)};
         let frame=if real {rgba} else {self.outline.apply(size,rgba)};
         match self.capture_exclusion.render(targets, None, || layered.present_readback(hwnd, size, frame, region)) {
-            // 切到分层窗口后，下一次 update 换回矩形区域（岛仔窗口本身已几乎不可见，只负责命中）。
+            // 切到分层窗口后，下一次 update 换回矩形区域（灵动匣窗口本身已几乎不可见，只负责命中）。
             Ok(result)=>{
                 if result.is_some() && self.outline.active == real {
                     self.outline.active = !real;
@@ -1169,7 +1169,7 @@ impl Window {
         let resident_key=resident_clip.filter(|_|!capture && !hold_startup && r.0<r.2 && r.1<r.3)
             .map(|shapes|glass_key(shapes,ppp));
         timings.hit=stage_elapsed();
-        // 分层窗口显示的是带真实透明通道的画面时，系统模糊同样能透出来（模糊底板紧贴在岛仔窗口下方，
+        // 分层窗口显示的是带真实透明通道的画面时，系统模糊同样能透出来（模糊底板紧贴在灵动匣窗口下方，
         // 分层显示窗口在上方）；只有轮廓裁剪或按轮廓补 alpha（内部不透明）时才关掉模糊。
         let layered_alpha=matches!(self.layering,Layering::Active(_)) && !self.outline.active;
         match glass.filter(|g|blur && !passive && !g.is_empty() && !self.blur_unavailable && self.crop.applied.is_none() && (!self.opaque_surface || layered_alpha) && compositor_blur_allowed()) {
@@ -1177,7 +1177,7 @@ impl Window {
                 if self.backdrop.is_none() {
                     match crate::composition::Backdrop::new() {
                         Ok(backdrop) => {
-                            self.apply_capture_to_new_window(backdrop.hwnd(), "岛仔毛玻璃底板");
+                            self.apply_capture_to_new_window(backdrop.hwnd(), "灵动匣毛玻璃底板");
                             glass_diagnostic("合成引擎模糊底板已创建");
                             self.backdrop = Some(backdrop);
                         }
@@ -1407,7 +1407,7 @@ mod tests {
                 let soft=(0..h).flat_map(|y|(0..w).map(move|x|(x,y))).filter(|&(x,y)|(1..255).contains(&alpha(x,y))).count();
                 assert!(soft>=80,"圆角和肩部要有抗锯齿过渡像素，实际 {soft}");
                 assert!(frame.chunks_exact(4).all(|p|p[0]<=p[3]&&p[1]<=p[3]&&p[2]<=p[3]),"必须是合法的预乘颜色");
-                // 切到分层窗口后不再用轮廓裁剪岛仔窗口本身。
+                // 切到分层窗口后不再用轮廓裁剪灵动匣窗口本身。
                 native.update((0.0,0.0,w as f32,h as f32),(80.0,0.0,240.0,60.0),None,None,Some(&shapes),true,1.0,false,false,None);
                 let region=CreateRectRgn(0,0,0,0);
                 if GetWindowRgn(hwnd,region).0!=0 {assert!(PtInRegion(region,10,150).as_bool(),"分层显示后窗口区域应回到矩形");}

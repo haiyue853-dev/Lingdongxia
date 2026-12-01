@@ -19,7 +19,7 @@ mod mail_proxy;
 mod proxy_routing_tests;
 
 pub const SERVICE: &str = "Daozai.Mail";
-pub const MICROSOFT_UNSUPPORTED: &str = "Outlook、Hotmail、Live 和 Microsoft 365 云邮箱需要 OAuth 授权，岛仔暂不支持密码直连。";
+pub const MICROSOFT_UNSUPPORTED: &str = "Outlook、Hotmail、Live 和 Microsoft 365 云邮箱需要 OAuth 授权，灵动匣暂不支持密码直连。";
 
 // ---------------------------------------------------------------- 邮箱类型
 
@@ -106,17 +106,17 @@ impl Provider {
         match self {
             Provider::Microsoft => {
                 if crate::locale::is_english() {
-                    "Outlook, Hotmail, Live, and cloud Microsoft 365 accounts require OAuth. Daozai cannot connect to them using a password."
+                    "Outlook, Hotmail, Live, and cloud Microsoft 365 accounts require OAuth. Lingdong Xia cannot connect to them using a password."
                 } else {
                     MICROSOFT_UNSUPPORTED
                 }
             }
-            Provider::Custom => crate::tr!("向学校或单位管理员确认 IMAP 主机、TLS 端口及用户名。仅支持连接即加密的 IMAP over TLS（通常 993）与 LOGIN/应用专用密码。严格校验证书；不支持明文、STARTTLS、OAuth2 或网页登录/SSO。修改服务器或用户名必须重新输入该目标的授权码。", "Ask your administrator for the IMAP host, TLS port, and username. Daozai requires IMAP over TLS from the start of the connection (usually on port 993) and uses LOGIN with an app password. Daozai validates server certificates. Plaintext, STARTTLS, OAuth2, web sign-in, and SSO are unsupported. Enter a new app password when you change the server or username."),
-            Provider::Qq => crate::tr!("1. 登录 QQ 邮箱网页版，点右上角「设置」→ 左侧「账号与安全」。\n2. 在新页面选「安全设置」，向下找到「POP3/IMAP/SMTP/Exchange/CardDAV 服务」；未开启时先按提示开启。\n3. 点「生成授权码」，完成验证后复制到下方。这里填写授权码，不是 QQ 密码或邮箱独立密码。", "1. Sign in to QQ Mail on the web. Open Settings in the upper right, then Account & Security on the left.\\n2. Open Security Settings and find POP3/IMAP/SMTP/Exchange/CardDAV Services. Follow the prompts to enable them if needed.\\n3. Select Generate Authorization Code, complete verification, and paste the generated code into Daozai."),
-            Provider::Mail163 | Provider::Mail126 => crate::tr!("1. 登录对应的网易邮箱网页版，点顶部「设置」→「POP3/SMTP/IMAP」。\n2. 确认「IMAP/SMTP 服务」已开启；首次开启时按提示完成验证。\n3. 在「授权密码管理」中点「新增授权密码」，完成验证后复制到下方。填写客户端授权码，不是邮箱登录密码。", "1. Sign in to your NetEase webmail and open Settings → POP3/SMTP/IMAP.\\n2. Enable IMAP/SMTP Service. Follow the verification prompts if this is your first time enabling it.\\n3. Under Authorization Passwords, select Add Authorization Password, complete verification, and paste the generated password into Daozai."),
+            Provider::Custom => crate::tr!("向学校或单位管理员确认 IMAP 主机、TLS 端口及用户名。仅支持连接即加密的 IMAP over TLS（通常 993）与 LOGIN/应用专用密码。严格校验证书；不支持明文、STARTTLS、OAuth2 或网页登录/SSO。修改服务器或用户名必须重新输入该目标的授权码。", "Ask your administrator for the IMAP host, TLS port, and username. Lingdong Xia requires IMAP over TLS from the start of the connection (usually on port 993) and uses LOGIN with an app password. Lingdong Xia validates server certificates. Plaintext, STARTTLS, OAuth2, web sign-in, and SSO are unsupported. Enter a new app password when you change the server or username."),
+            Provider::Qq => crate::tr!("1. 登录 QQ 邮箱网页版，点右上角「设置」→ 左侧「账号与安全」。\n2. 在新页面选「安全设置」，向下找到「POP3/IMAP/SMTP/Exchange/CardDAV 服务」；未开启时先按提示开启。\n3. 点「生成授权码」，完成验证后复制到下方。这里填写授权码，不是 QQ 密码或邮箱独立密码。", "1. Sign in to QQ Mail on the web. Open Settings in the upper right, then Account & Security on the left.\\n2. Open Security Settings and find POP3/IMAP/SMTP/Exchange/CardDAV Services. Follow the prompts to enable them if needed.\\n3. Select Generate Authorization Code, complete verification, and paste the generated code into Lingdong Xia."),
+            Provider::Mail163 | Provider::Mail126 => crate::tr!("1. 登录对应的网易邮箱网页版，点顶部「设置」→「POP3/SMTP/IMAP」。\n2. 确认「IMAP/SMTP 服务」已开启；首次开启时按提示完成验证。\n3. 在「授权密码管理」中点「新增授权密码」，完成验证后复制到下方。填写客户端授权码，不是邮箱登录密码。", "1. Sign in to your NetEase webmail and open Settings → POP3/SMTP/IMAP.\\n2. Enable IMAP/SMTP Service. Follow the verification prompts if this is your first time enabling it.\\n3. Under Authorization Passwords, select Add Authorization Password, complete verification, and paste the generated password into Lingdong Xia."),
             Provider::Exmail => crate::tr!("1. 登录腾讯企业邮网页版，在「设置」→「收发信设置」检查 IMAP/SMTP 服务。\n2. 常见网页版在「设置」→「邮箱绑定」→「客户端专用密码」→「生成新密码」获取密码；启用安全登录后须使用专用密码。\n3. 企业版本和管理员策略可能不同。找不到入口或服务被禁用时，请让企业管理员确认客户端接入方式，不要照搬 QQ 邮箱的路径。", "1. Sign in to Tencent Exmail on the web and check IMAP/SMTP under Settings → Send and Receive.\\n2. In most versions, open Settings → Mailbox Binding → Client Password → Generate New Password. Secure sign-in requires this password.\\n3. If your organization's settings differ or IMAP is disabled, ask your administrator which mail client connections are allowed."),
-            Provider::ICloud => crate::tr!("1. 登录 Apple 账户页面，进入「登录和安全」→「App 专用密码」。\n2. 选择「生成 App 专用密码」，按提示填写名称并完成验证；账户需已开启双重认证。\n3. 邮箱栏填写完整的 iCloud 邮箱地址，下方填写刚生成的 App 专用密码，不是 Apple 账户密码。", "1. Sign in to your Apple Account and open Sign-In and Security → App-Specific Passwords.\\n2. Select Generate an App-Specific Password, enter a name, and complete verification. Two-factor authentication must be enabled.\\n3. Enter your full iCloud email address and the generated app-specific password in Daozai."),
-            Provider::Gmail => crate::tr!("1. 登录 Google 账户，进入「安全性与登录」→「您的 Google 账号登录选项」→「开启两步验证」，按提示完成设置。\n2. 打开下方「应用专用密码」页面，输入应用名称（例如：岛仔）并创建，复制生成的 16 位应用专用密码。\n3. 邮箱栏填完整 Gmail 地址，下方填应用专用密码，不是 Google 登录密码。若没有创建入口，请检查组织账号限制、高级保护或仅使用安全密钥的验证设置。", "1. Sign in to your Google Account. Under Security & sign-in, turn on 2-Step Verification.\\n2. Open App Passwords below, enter a name such as Daozai, and copy the generated 16-character password.\\n3. Enter your full Gmail address and the app password in Daozai. If you can't create an app password, check for organizational restrictions, Advanced Protection, or security-key-only verification."),
+            Provider::ICloud => crate::tr!("1. 登录 Apple 账户页面，进入「登录和安全」→「App 专用密码」。\n2. 选择「生成 App 专用密码」，按提示填写名称并完成验证；账户需已开启双重认证。\n3. 邮箱栏填写完整的 iCloud 邮箱地址，下方填写刚生成的 App 专用密码，不是 Apple 账户密码。", "1. Sign in to your Apple Account and open Sign-In and Security → App-Specific Passwords.\\n2. Select Generate an App-Specific Password, enter a name, and complete verification. Two-factor authentication must be enabled.\\n3. Enter your full iCloud email address and the generated app-specific password in Lingdong Xia."),
+            Provider::Gmail => crate::tr!("1. 登录 Google 账户，进入「安全性与登录」→「您的 Google 账号登录选项」→「开启两步验证」，按提示完成设置。\n2. 打开下方「应用专用密码」页面，输入应用名称（例如：灵动匣）并创建，复制生成的 16 位应用专用密码。\n3. 邮箱栏填完整 Gmail 地址，下方填应用专用密码，不是 Google 登录密码。若没有创建入口，请检查组织账号限制、高级保护或仅使用安全密钥的验证设置。", "1. Sign in to your Google Account. Under Security & sign-in, turn on 2-Step Verification.\\n2. Open App Passwords below, enter a name such as Lingdong Xia, and copy the generated 16-character password.\\n3. Enter your full Gmail address and the app password in Lingdong Xia. If you can't create an app password, check for organizational restrictions, Advanced Protection, or security-key-only verification."),
         }
     }
 
@@ -1454,8 +1454,8 @@ mod service {
                 match event {
                     Event::Status{status,..}=>println!("worker_status={status:?}"),
                     Event::Mail{new,item}=>{
-                        println!("worker_mail new={new} test_message={}",item.subject.starts_with("岛仔"));
-                        if new && item.subject=="岛仔后台监听实测" {
+                        println!("worker_mail new={new} test_message={}",item.subject.starts_with("灵动匣"));
+                        if new && item.subject=="灵动匣后台监听实测" {
                             service.sync(&[],120);return;
                         }
                     },
@@ -1474,7 +1474,7 @@ mod service {
         let mut session=net::connect(&account,&password).unwrap();session.examine("INBOX").unwrap();
         let (tx,rx)=std::sync::mpsc::channel();recent(&mut session,&account,&tx).unwrap();
         let items=rx.try_iter().filter_map(|ev|if let Event::Mail{item,..}=ev{Some(item)}else{None}).collect::<Vec<_>>();
-        let invite=items.iter().find(|m|m.subject=="【岛仔测试】邮件日程邀请：收件箱合并验证").expect("测试邀请未到达");
+        let invite=items.iter().find(|m|m.subject=="【灵动匣测试】邮件日程邀请：收件箱合并验证").expect("测试邀请未到达");
         assert_eq!(invite.meeting.as_ref().unwrap().uid,"daozai-mail-test-20261103-1500");
         let plain=items.iter().find(|m|m.subject=="DAOZAI-DATE-TEST-20261103").expect("普通日期邮件未到达");
         assert!(plain.meeting.is_none());session.logout().unwrap();
@@ -1526,7 +1526,7 @@ mod service {
         for event in &initial {if let Event::Mail{item,..}=event{
             println!("subject_chars={} sender_chars={} body_bytes={} links={} max_link_chars={}",item.subject.chars().count(),item.from.chars().count(),item.summary.len(),item.links.len(),item.links.iter().map(|l|l.label.chars().count()).max().unwrap_or(0));
         }}
-        let received=initial.iter().any(|e|matches!(e,Event::Mail{item,..} if item.subject=="岛仔收信测试"&&item.code.as_deref()==Some("482731")&&!item.links.is_empty()));
+        let received=initial.iter().any(|e|matches!(e,Event::Mail{item,..} if item.subject=="灵动匣收信测试"&&item.code.as_deref()==Some("482731")&&!item.links.is_empty()));
         println!("test_message_with_code_and_link={received}");
         fetch_new(&mut session,account,&mut last,&tx).expect("增量收取失败");
         let added=rx.try_iter().count();

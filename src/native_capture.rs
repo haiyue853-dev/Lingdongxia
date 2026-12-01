@@ -155,12 +155,12 @@ impl Exclusion {
         if !desired {
             self.active = false;
             self.error = clear(targets.into_iter().flatten(), apply)
-                .map(|error| format!("{error}。请从托盘退出并重新启动岛仔。"));
+                .map(|error| format!("{error}。请从托盘退出并重新启动灵动匣。"));
             self.clear_pending = self.error.is_some();
             return;
         }
         if !system_supported() {
-            self.error = Some("隐藏截图和录屏中的岛仔需要 Windows 10 2004 或更新版本".into());
+            self.error = Some("隐藏截图和录屏中的灵动匣需要 Windows 10 2004 或更新版本".into());
             return;
         }
         for target in targets.into_iter().flatten() {
@@ -216,7 +216,7 @@ impl Exclusion {
         let result = render();
         if let Err(error) = &result {
             if self.active {
-                let message = format!("截图排除期间岛仔窗口更新失败（{}）", error.code());
+                let message = format!("截图排除期间灵动匣窗口更新失败（{}）", error.code());
                 self.rollback(
                     message,
                     targets.into_iter().flatten().chain(new_target),
@@ -238,7 +238,7 @@ impl Exclusion {
         let rollback_error = clear(targets, apply);
         self.clear_pending = rollback_error.is_some();
         self.error = Some(match rollback_error {
-            Some(rollback_error) => format!("{error}。{rollback_error}。请从托盘退出并重新启动岛仔。"),
+            Some(rollback_error) => format!("{error}。{rollback_error}。请从托盘退出并重新启动灵动匣。"),
             None => error,
         });
     }

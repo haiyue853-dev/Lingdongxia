@@ -191,7 +191,7 @@ impl Shell {
         let failed = error.is_some();
         if failed {
             if was_enabled && !app.settings_open {
-                app.say(daozai::tr!("截图和录屏隐藏未生效", "Could not exclude Daozai from screen capture"));
+                app.say(daozai::tr!("截图和录屏隐藏未生效", "Could not exclude Lingdong Xia from screen capture"));
             }
             app.capture_exclusion_error = error;
         }
@@ -497,9 +497,9 @@ impl Shell {
         let message = match (on, status) {
             (true, AutostartState::DisabledByWindows) => {
                 if open_path(std::path::Path::new("ms-settings:startupapps")).is_ok() {
-                    daozai::tr!("请在 Windows「启动应用」中启用岛仔", "Enable Daozai in Windows Startup apps")
+                    daozai::tr!("请在 Windows「启动应用」中启用灵动匣", "Enable Lingdong Xia in Windows Startup apps")
                 } else {
-                    daozai::tr!("请在任务管理器的「启动应用」中启用岛仔", "Enable Daozai in Task Manager's Startup apps")
+                    daozai::tr!("请在任务管理器的「启动应用」中启用灵动匣", "Enable Lingdong Xia in Task Manager's Startup apps")
                 }
             }
             (true, AutostartState::On) => daozai::tr!("已设为开机启动", "Starts with Windows"),
@@ -677,7 +677,7 @@ impl eframe::App for Shell {
         if music_on && guarded && !self.guard_notified {
             // 资源保护熔断：停止音乐会话轮询（含封面、网易云日志）与歌词查询，保住用户电脑，重启后恢复。
             self.guard_notified=true;self.app.opts.fetch_lyrics=false;
-            self.app.alert("岛仔已暂停音乐功能",daozai::tr!("检测到资源占用异常，已暂停读取音乐信息和歌词。重启岛仔即可恢复；诊断记录在数据目录的 diagnostics 文件夹。", "High resource usage detected. Restart Daozai to resume music and lyrics. Details are in the diagnostics folder."),0,false);
+            self.app.alert("灵动匣已暂停音乐功能",daozai::tr!("检测到资源占用异常，已暂停读取音乐信息和歌词。重启灵动匣即可恢复；诊断记录在数据目录的 diagnostics 文件夹。", "High resource usage detected. Restart Lingdong Xia to resume music and lyrics. Details are in the diagnostics folder."),0,false);
         }
         self.media_enabled.store(music_on && !guarded,std::sync::atomic::Ordering::Relaxed);
         if !music_on {
@@ -1216,7 +1216,7 @@ impl eframe::App for Shell {
                     }
                 }
                 Cmd::RestartApp=>{
-                    if !self.restart_app(){self.app.say(daozai::tr!("无法重新启动岛仔，请从托盘退出后手动打开", "Could not restart Daozai. Quit from the tray and reopen it."));}
+                    if !self.restart_app(){self.app.say(daozai::tr!("无法重新启动灵动匣，请从托盘退出后手动打开", "Could not restart Lingdong Xia. Quit from the tray and reopen it."));}
                 }
                 Cmd::Open(p) => {if let Err(e)=open_path(&p){self.app.say(e);}},
                 Cmd::OpenUrl(url)=>{
@@ -1620,7 +1620,7 @@ mod open_path_tests {
 
     #[test]
     fn unassociated_files_offer_open_with_and_cancellation_is_normal(){
-        let path=std::env::temp_dir().join(format!("岛仔 无关联-{}.daozai-open-test",std::process::id()));
+        let path=std::env::temp_dir().join(format!("灵动匣 无关联-{}.daozai-open-test",std::process::id()));
         std::fs::write(&path,b"fixture").unwrap();
         for cancel in [false,true]{
             let mut chosen=false;
@@ -1677,7 +1677,7 @@ fn main() -> std::process::ExitCode {
     match run() {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
-            diagnostics::report(daozai::tr!("岛仔启动或运行失败。", "Daozai could not start or encountered an error."), &error.to_string());
+            diagnostics::report(daozai::tr!("灵动匣启动或运行失败。", "Lingdong Xia could not start or encountered an error."), &error.to_string());
             std::process::ExitCode::FAILURE
         }
     }
@@ -1794,7 +1794,7 @@ fn request_material_restart(app: &mut App, ctx: &egui::Context, fallback: bool) 
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         true
     } else {
-        app.say(daozai::tr!("无法重新启动岛仔，请从托盘退出后手动打开", "Could not restart Daozai. Quit from the tray and reopen it."));
+        app.say(daozai::tr!("无法重新启动灵动匣，请从托盘退出后手动打开", "Could not restart Lingdong Xia. Quit from the tray and reopen it."));
         ctx.request_repaint();
         false
     }
@@ -1826,7 +1826,7 @@ fn run() -> eframe::Result<()> {
     #[cfg(windows)]
     if !profiling_island() && !daozai::tray::single_instance() {
         if !daozai::tray::activate_existing(!cfg!(feature="lite") && std::env::args().any(|arg|arg=="--calendar")) {
-            diagnostics::report("岛仔已在运行，但暂时无法打开窗口。\n请稍后重试；若仍无法打开，请在任务管理器的“详细信息”中结束 daozai.exe 后重试。", "已有实例可能正在启动或已无响应。请稍后重试；若仍无法打开，请在任务管理器的“详细信息”中结束 daozai.exe，再重新启动。");
+            diagnostics::report("灵动匣已在运行，但暂时无法打开窗口。\n请稍后重试；若仍无法打开，请在任务管理器的“详细信息”中结束 daozai.exe 后重试。", "已有实例可能正在启动或已无响应。请稍后重试；若仍无法打开，请在任务管理器的“详细信息”中结束 daozai.exe，再重新启动。");
         }
         return Ok(());
     }
@@ -1834,7 +1834,7 @@ fn run() -> eframe::Result<()> {
     if !profiling_island(){std::thread::spawn(daozai::record_install_size);}
     diagnostics::startup("初始化图形窗口");
     let viewport = egui::ViewportBuilder::default()
-        .with_title("岛仔").with_icon(daozai::theme::app_icon())
+        .with_title("灵动匣").with_icon(daozai::theme::app_icon())
         .with_inner_size([app::CANVAS_W, app::WIN_H])
         .with_decorations(false)
         .with_transparent(true)
@@ -1845,7 +1845,7 @@ fn run() -> eframe::Result<()> {
         .with_visible(false);
     let opts = eframe::NativeOptions { viewport, vsync: !cfg!(windows), ..Default::default() };
     graphics::run(opts,|opts|{
-        let result=eframe::run_native("岛仔",opts,Box::new(|cc|Ok(Box::new(Shell::new(cc)))));
+        let result=eframe::run_native("灵动匣",opts,Box::new(|cc|Ok(Box::new(Shell::new(cc)))));
         #[cfg(all(windows, feature = "sdk-material"))]
         if daozai::material::report_run_failure(&result) {
             #[cfg(feature = "sdk-js")]

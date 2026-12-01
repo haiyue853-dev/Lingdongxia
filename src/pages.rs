@@ -1305,7 +1305,7 @@ impl App {
                 else if extension.is_some() && selected.is_none() {crate::tr!("请先选择具体邮箱", "Select an email account first")}
                 else if extension.is_some() && self.settings.mail_sync_operations {crate::tr!("将当前邮箱的未读邮件全部标为已读，并同步到邮箱", "Mark all messages in this account as read and sync to the server")}
                 else if self.settings.mail_sync_operations {crate::tr!("将已连接邮箱的未读邮件全部标为已读", "Mark all connected accounts as read")}
-                else {crate::tr!("仅将当前范围内岛仔已加载的邮件标为已读，不更改邮箱", "Mark loaded messages in this view as read on this device")};
+                else {crate::tr!("仅将当前范围内灵动匣已加载的邮件标为已读，不更改邮箱", "Mark loaded messages in this view as read on this device")};
             if c.hit(325.0,33.0,53.0,19.0,"mail-read-all").on_hover_text(hint).clicked()&&ready{
                 self.mail_manage_request(selected.as_deref(),Folder::Inbox,Action::ReadAll);
             }

@@ -125,7 +125,7 @@ fn bluetooth_hud_status(status:&str)->&str {
 fn reminder_module(title:&str)->Option<usize> {
     use crate::app::*;
     match title {
-        "岛仔已暂停音乐功能"=>Some(MUSIC_PAGE),
+        "灵动匣已暂停音乐功能"=>Some(MUSIC_PAGE),
         "专注计时"=>Some(FOCUS_PAGE),
         "喝水时间到了"|SIT_TITLE|"今日饮水目标达成"=>Some(WATER_PAGE),
         "待办到时间了"=>Some(TODO_PAGE),
@@ -282,7 +282,7 @@ impl App {
             "已切换电池供电"=>crate::tr!("已切换电池供电", "On Battery"),
             "蓝牙设备"=>crate::tr!("蓝牙设备", "Bluetooth Device"),
             "电量偏低"=>crate::tr!("电量偏低", "Low Battery"),
-            "岛仔已暂停音乐功能"=>crate::tr!("岛仔已暂停音乐功能", "Daozai Paused Music Controls"),
+            "灵动匣已暂停音乐功能"=>crate::tr!("灵动匣已暂停音乐功能", "Lingdong Xia Paused Music Controls"),
             "专注计时"=>crate::tr!("专注计时", "Focus Timer"),
             "喝水时间到了"=>crate::tr!("喝水时间到了", "Time to Hydrate"),
             crate::app::SIT_TITLE=>crate::tr!("该起来活动了", "Time to Stand Up"),
@@ -1286,7 +1286,7 @@ impl App {
             0=>{
                 let choices=[(crate::tr!("吉祥物", "Mascot"),self.settings.pet),(crate::tr!("极简刘海", "Minimal Mode"),self.settings.minimal),(crate::tr!("系统提示", "System Alerts"),self.settings.system_hud),(crate::tr!("全屏隐藏", "Hide in Full Screen"),self.settings.hide_fullscreen)];
                 for (i,(name,on)) in choices.iter().enumerate(){let x=42.0+(i%2) as f32*169.0;let y=57.0+(i/2) as f32*27.0;let text=format!("{}  {}",name,if *on{crate::tr!("开", "On")}else{crate::tr!("关", "Off")});if setting_button(c,x,y,158.0,&text,*on,&format!("general-{i}")){match i{0=>self.set_pet(!self.settings.pet),1=>self.set_minimal(!self.settings.minimal),2=>self.settings.system_hud=!self.settings.system_hud,_=>self.settings.hide_fullscreen=!self.settings.hide_fullscreen}}}
-                c.text(42.0,116.0,crate::tr!("岛仔收起时常驻；极简模式保留细线", "Minimal mode shows a thin line when collapsed."),10.5,W::Regular,theme::GRAY,H::Left);
+                c.text(42.0,116.0,crate::tr!("灵动匣收起时常驻；极简模式保留细线", "Minimal mode shows a thin line when collapsed."),10.5,W::Regular,theme::GRAY,H::Left);
             }
             1 if self.health_time=>self.health_time_page(c),
             1=>{
@@ -1927,7 +1927,7 @@ pub(crate) const SETTINGS_TAB_PLUGIN_DETAIL: usize = 18;
 #[cfg(not(feature="lite"))]
 fn settings_groups()->Vec<(&'static str,usize,usize,&'static str)> {
     vec![
-        (crate::tr!("通用", "General"),0,0,crate::tr!("岛仔", "Daozai")),
+        (crate::tr!("通用", "General"),0,0,crate::tr!("灵动匣", "Lingdong Xia")),
         (crate::tr!("外观", "Appearance"),SETTINGS_TAB_APPEARANCE,SETTINGS_TAB_APPEARANCE,""),
         (crate::tr!("位置", "Position"),SETTINGS_TAB_POSITION,SETTINGS_TAB_POSITION,""),
         (crate::tr!("页面管理", "Pages"),SETTINGS_TAB_PAGES,SETTINGS_TAB_PAGES,""),
@@ -1949,7 +1949,7 @@ fn settings_groups()->Vec<(&'static str,usize,usize,&'static str)> {
 #[cfg(feature="lite")]
 fn settings_groups()->Vec<(&'static str,usize,usize,&'static str)> {
     vec![
-        (crate::tr!("通用", "General"),0,0,crate::tr!("岛仔", "Daozai")),
+        (crate::tr!("通用", "General"),0,0,crate::tr!("灵动匣", "Lingdong Xia")),
         (crate::tr!("位置", "Position"),SETTINGS_TAB_POSITION,SETTINGS_TAB_POSITION,""),
         (crate::tr!("剪贴板", "Clipboard"),5,5,crate::tr!("功能", "Features")),
         (crate::tr!("消息提醒", "Notifications"),6,6,""),
@@ -2225,7 +2225,7 @@ impl App {
         let id=egui::ViewportId::from_hash_of("daozai-settings");
         let focus_requested=std::mem::take(&mut self.settings_focus_requested);
         let opening=self.window_layout().open();
-        ctx.show_viewport_immediate(id,egui::ViewportBuilder::default().with_title(crate::tr!("岛仔设置", "Daozai Settings")).with_icon(theme::app_icon()).with_inner_size([690.0,560.0]).with_min_inner_size([600.0,450.0]).with_visible(false).with_active(false).with_window_level(egui::WindowLevel::Normal),|ctx,_|{
+        ctx.show_viewport_immediate(id,egui::ViewportBuilder::default().with_title(crate::tr!("灵动匣设置", "Lingdong Xia Settings")).with_icon(theme::app_icon()).with_inner_size([690.0,560.0]).with_min_inner_size([600.0,450.0]).with_visible(false).with_active(false).with_window_level(egui::WindowLevel::Normal),|ctx,_|{
             let restored=opening && self.window_layout().restore(ctx);
             if !restored{self.window_layout().observe(ctx);}
             let dark=self.settings.settings_theme.dark(crate::settings_theme::system_dark(ctx));
@@ -2674,7 +2674,7 @@ impl App {
                             setting_row(ui,crate::tr!("开机启动", "Start with Windows"),hint,&mut a);
                             if a!=enabled{self.pending.push(Cmd::SetAutostart(a));}
                             ui.separator();
-                            let fullscreen_hint=if cfg!(feature="lite"){crate::tr!("全屏时自动隐藏岛仔", "Hide Daozai during full-screen activity")}else{crate::tr!("全屏隐藏岛仔，健康提醒静默保留", "Hide Daozai during full-screen activity. Health alerts stay quiet.")};
+                            let fullscreen_hint=if cfg!(feature="lite"){crate::tr!("全屏时自动隐藏灵动匣", "Hide Lingdong Xia during full-screen activity")}else{crate::tr!("全屏隐藏灵动匣，健康提醒静默保留", "Hide Lingdong Xia during full-screen activity. Health alerts stay quiet.")};
                             setting_row(ui,crate::tr!("全屏时隐藏", "Hide in Full Screen"),fullscreen_hint,&mut self.settings.hide_fullscreen);
                             ui.separator();
                             #[cfg(windows)]
@@ -2687,16 +2687,16 @@ impl App {
                             let material_forced = false;
                             let mut enabled = self.settings.exclude_from_capture || material_forced;
                             ui.add_enabled_ui(supported && !material_forced, |ui| {
-                                setting_row(ui, crate::tr!("在截图和录屏中隐藏岛仔", "Hide Daozai from Screen Capture"), crate::tr!("桌面上照常显示，支持的截图和录屏工具会略过岛仔。", "Keep Daozai on your desktop while hiding it from supported capture tools."), &mut enabled);
+                                setting_row(ui, crate::tr!("在截图和录屏中隐藏灵动匣", "Hide Lingdong Xia from Screen Capture"), crate::tr!("桌面上照常显示，支持的截图和录屏工具会略过灵动匣。", "Keep Lingdong Xia on your desktop while hiding it from supported capture tools."), &mut enabled);
                             });
                             if material_forced {
-                                settings_hint(ui,crate::tr!("材质生效时需隐藏岛仔自身，才能读取它背后的画面。停用材质后恢复原设置。", "The material needs a capture of the desktop behind Daozai. Turning it off restores your original setting."));
+                                settings_hint(ui,crate::tr!("材质生效时需隐藏灵动匣自身，才能读取它背后的画面。停用材质后恢复原设置。", "The material needs a capture of the desktop behind Lingdong Xia. Turning it off restores your original setting."));
                             } else if enabled != self.settings.exclude_from_capture {
                                 self.capture_exclusion_request = Some(enabled);
                                 self.capture_exclusion_error = None;
                             }
                             let error = self.capture_exclusion_error.as_deref()
-                                .or((!supported).then_some(crate::tr!("当前系统不支持在截图和录屏中隐藏岛仔。", "This version of Windows cannot hide Daozai from screen capture.")));
+                                .or((!supported).then_some(crate::tr!("当前系统不支持在截图和录屏中隐藏灵动匣。", "This version of Windows cannot hide Lingdong Xia from screen capture.")));
                             if let Some(error) = error {
                                 ui.add(egui::Label::new(egui::RichText::new(error).size(11.5)
                                     .color(settings_color(ctx, Color32::from_rgb(238,181,91), Color32::from_rgb(139,88,12)))).wrap());
@@ -2707,7 +2707,7 @@ impl App {
                         settings_card(ui,|ui|{
                             settings_advanced(ui,"settings-general-advanced",|ui|{
                                 let before=self.settings.render_compat;
-                                setting_row(ui,crate::tr!("兼容渲染（Direct3D 12）", "Compatibility Rendering (Direct3D 12)"),crate::tr!("出现黑框、闪烁或打开设置后崩溃时开启；切换后重启岛仔生效", "Enable if you see black borders, flicker, or crashes when opening settings. Restart Daozai to apply."),&mut self.settings.render_compat);
+                                setting_row(ui,crate::tr!("兼容渲染（Direct3D 12）", "Compatibility Rendering (Direct3D 12)"),crate::tr!("出现黑框、闪烁或打开设置后崩溃时开启；切换后重启灵动匣生效", "Enable if you see black borders, flicker, or crashes when opening settings. Restart Lingdong Xia to apply."),&mut self.settings.render_compat);
                                 // 手动关闭后不再显示自动切换的原因；再次开启视为手动开启。
                                 if before!=self.settings.render_compat {self.settings.render_compat_reason.clear();crate::renderer::clear_vulkan_preference();}
                                 if !self.settings.render_compat_reason.is_empty() {settings_hint(ui,&self.settings.render_compat_reason);}
@@ -2715,7 +2715,7 @@ impl App {
                             // 待重启的提示不折叠，收起「高级」也能看到。
                             if self.settings.render_compat!=self.render_compat_running {
                                 ui.horizontal(|ui|{
-                                    ui.label(egui::RichText::new(crate::tr!("兼容渲染重启岛仔后生效", "Restart Daozai to apply compatibility rendering.")).size(12.0).color(Color32::from_rgb(230,150,40)));
+                                    ui.label(egui::RichText::new(crate::tr!("兼容渲染重启灵动匣后生效", "Restart Lingdong Xia to apply compatibility rendering.")).size(12.0).color(Color32::from_rgb(230,150,40)));
                                     if ui.button(crate::tr!("立即重启", "Restart Now")).clicked(){self.pending.push(Cmd::RestartApp);}
                                 });
                             }
@@ -2774,7 +2774,7 @@ impl App {
                             if minimal!=self.settings.minimal {self.set_minimal(minimal);}
                             ui.separator();
                             let mut pet=self.settings.pet;
-                            setting_row(ui,crate::tr!("岛仔吉祥物", "Daozai Mascot"),crate::tr!("收起时常驻，播放音乐时一起唱歌", "Show the mascot when collapsed and animate it during music playback"),&mut pet);
+                            setting_row(ui,crate::tr!("灵动匣吉祥物", "Lingdong Xia Mascot"),crate::tr!("收起时常驻，播放音乐时一起唱歌", "Show the mascot when collapsed and animate it during music playback"),&mut pet);
                             if pet!=self.settings.pet {self.set_pet(pet);}
                             #[cfg(all(feature="sdk-js",not(feature="lite")))]
                             {
@@ -2834,7 +2834,7 @@ impl App {
                             setting_row(ui,crate::tr!("顶栏适配", "Top Bar"),crate::tr!("顶部有菜单栏或任务栏时使用", "Use when a menu bar or taskbar is docked at the top"),&mut self.settings.avoid_top_bar);
                             if self.settings.avoid_top_bar {
                                 settings_control_row_right(ui,crate::tr!("显示方式", "Placement"),|ui|{
-                                    settings_segmented(ui,&mut self.settings.top_bar_on_top,&[(false,crate::tr!("避开顶栏", "Below Top Bar")),(true,crate::tr!("岛仔置顶", "Above Top Bar"))],90.0);
+                                    settings_segmented(ui,&mut self.settings.top_bar_on_top,&[(false,crate::tr!("避开顶栏", "Below Top Bar")),(true,crate::tr!("灵动匣置顶", "Above Top Bar"))],90.0);
                                 });
                                 if self.settings.top_bar_on_top {
                                     settings_hint(ui,crate::tr!("岛体显示在顶栏上方。", "The island appears above the top bar."));
@@ -2842,7 +2842,7 @@ impl App {
                                     let reserved=crate::display_layout::selected(&self.displays,&self.settings.display_id).map_or(0,|d|{
                                         let b=crate::display_layout::placement_bounds(d,true);(b.top-d.bounds.top).max(0)
                                     });
-                                    settings_hint(ui,&if reserved>0 {crate::tr!("已检测到顶栏，岛体下移 {reserved} 像素。", "Top bar detected. The island moved down {reserved} pixels.";)}else{crate::tr!("未检测到顶栏；没有向系统登记的顶栏可尝试“岛仔置顶”。", "No top bar detected. Choose Above Top Bar for bars Windows does not detect.").to_string()});
+                                    settings_hint(ui,&if reserved>0 {crate::tr!("已检测到顶栏，岛体下移 {reserved} 像素。", "Top bar detected. The island moved down {reserved} pixels.";)}else{crate::tr!("未检测到顶栏；没有向系统登记的顶栏可尝试“灵动匣置顶”。", "No top bar detected. Choose Above Top Bar for bars Windows does not detect.").to_string()});
                                 }
                             }
                         });
@@ -3027,7 +3027,7 @@ impl App {
                                         });
                                         if self.settings.wechat_wake_method==WechatWakeMethod::Shortcut {
                                             wechat_shortcut_control(ui, &mut self.settings.wechat_wake_shortcut);
-                                            settings_hint(ui,crate::tr!("先在岛仔录入组合键，再到微信「设置 → 快捷键」，把「显示/隐藏窗口」设成同一组键。如果微信已占用这组键，请在岛仔点「手动输入」。", "Record the shortcut in Daozai first, then set the same keys for Show/Hide Window in WeChat Settings → Shortcuts. If WeChat already uses those keys, choose Enter manually in Daozai."));
+                                            settings_hint(ui,crate::tr!("先在灵动匣录入组合键，再到微信「设置 → 快捷键」，把「显示/隐藏窗口」设成同一组键。如果微信已占用这组键，请在灵动匣点「手动输入」。", "Record the shortcut in Lingdong Xia first, then set the same keys for Show/Hide Window in WeChat Settings → Shortcuts. If WeChat already uses those keys, choose Enter manually in Lingdong Xia."));
                                             if !self.settings.wechat_wake_shortcut.trim().is_empty() && WechatWakeShortcut::parse(&self.settings.wechat_wake_shortcut).is_none() {
                                                 ui.add(egui::Label::new(egui::RichText::new(crate::tr!("当前使用系统托盘。组合键需用 Ctrl、Alt 或 Shift 搭配字母、数字、空格或 F1–F12。", "Using the system tray. Use Ctrl, Alt, or Shift with a letter, number, Space, or F1–F12.")).size(11.5).color(Color32::from_rgb(230,150,40))).wrap());
                                             }
@@ -3114,7 +3114,7 @@ impl App {
                             ui.separator();
                             let sync_before=self.settings.mail_sync_operations;
                             ui.add_enabled_ui(self.mail.manage.pending.is_empty(),|ui|{
-                                setting_row(ui,crate::tr!("同步邮件操作到邮箱", "Sync Mail Changes"),crate::tr!("已读、删除和恢复同步到邮箱；关闭时只整理岛仔里的记录，切换不会补交之前的操作", "Sync read, delete, and restore actions to your mail server. Changes made while this setting is off stay in Daozai."),&mut self.settings.mail_sync_operations);
+                                setting_row(ui,crate::tr!("同步邮件操作到邮箱", "Sync Mail Changes"),crate::tr!("已读、删除和恢复同步到邮箱；关闭时只整理灵动匣里的记录，切换不会补交之前的操作", "Sync read, delete, and restore actions to your mail server. Changes made while this setting is off stay in Lingdong Xia."),&mut self.settings.mail_sync_operations);
                             });
                             if sync_before!=self.settings.mail_sync_operations{self.mail_manage_mode_changed();}
                             #[cfg(not(feature="lite"))]
@@ -3459,7 +3459,7 @@ impl App {
                     }
                     #[cfg(feature="lite")]
                     _=>{
-                        settings_label(ui,crate::tr!("岛仔 · 精简版", "Daozai · Lite"));
+                        settings_label(ui,crate::tr!("灵动匣 · 精简版", "Lingdong Xia · Lite"));
                         settings_card(ui,|ui|{
                             ui.label(egui::RichText::new(crate::tr!("版本 {}", "Version {}";env!("CARGO_PKG_VERSION"))).size(13.0));
                             settings_hint(ui,crate::tr!("消息通知、邮箱、文字剪贴板与无线设备。", "App notifications, mail, text clipboard, and wireless devices."));
@@ -3473,7 +3473,7 @@ impl App {
                     }
                     #[cfg(not(feature="lite"))]
                     _=>{
-                        settings_label(ui,crate::tr!("岛仔 Daozai", "Daozai"));
+                        settings_label(ui,crate::tr!("灵动匣 Lingdong Xia", "Lingdong Xia"));
                         settings_card(ui,|ui|{
                             ui.horizontal(|ui|{
                                 ui.label(egui::RichText::new(crate::tr!("版本 {}", "Version {}";env!("CARGO_PKG_VERSION"))).size(13.0));
@@ -3485,7 +3485,7 @@ impl App {
                                 if ui.button(crate::tr!("打开本地数据目录", "Open Data Folder")).clicked(){self.pending.push(Cmd::Open(crate::model::config_dir()));}
                                 if ui.button(crate::tr!("收集诊断", "Collect Diagnostics")).clicked(){
                                     // 另起 `daozai.exe --collect-diagnostics`：在新窗口里收集，诊断包保存到桌面并自动选中。
-                                    if crate::diagnostics_tool::launch().is_err(){self.say(crate::tr!("无法启动诊断收集，请从开始菜单打开「收集岛仔诊断」", "Could not open diagnostics. Launch Daozai Diagnostics from the Start menu."));}
+                                    if crate::diagnostics_tool::launch().is_err(){self.say(crate::tr!("无法启动诊断收集，请从开始菜单打开「收集灵动匣诊断」", "Could not open diagnostics. Launch Lingdong Xia Diagnostics from the Start menu."));}
                                 }
                                 ui.label(egui::RichText::new(crate::tr!("设备图标：Solar Icons · 480 Design", "Device icons: Solar Icons · 480 Design")).size(11.0).color(settings_color(ctx,Color32::from_gray(150),Color32::from_gray(105))));
                                 ui.hyperlink_to("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/");

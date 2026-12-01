@@ -3,7 +3,7 @@ name = "daozai"
 version = "0.6.73"
 edition = "2021"
 license = "MIT"
-description = "岛仔：Windows 顶部的桌面伙伴与信息岛"
+description = "灵动匣：Windows 桌面的通知、邮箱、剪贴板与无线设备工具"
 repository = "https://github.com/Renly1994/xiaotang-daozai"
 default-run = "daozai"
 
