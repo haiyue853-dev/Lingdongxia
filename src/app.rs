@@ -4039,7 +4039,8 @@ impl App {
         if lyric_alpha>=0.997 {return;}
         let header=base.faded(1.0-lyric_alpha);
         let base=&header;
-        let m = anim::ease_in_out(smoothstep(0.0, 0.85, p));
+        // 岛体进度已经由弹簧缓动；再叠加缓动会把时钟位移挤到中间几帧，形成跳位。
+        let m = anim::clamp01(p);
         let clock = self.settings.clock_text(&env.clock);
         let show_battery=self.settings.show_battery && env.battery.is_some();
 

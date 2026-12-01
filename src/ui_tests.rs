@@ -3046,6 +3046,38 @@ fn collapsing_clock_stays_inside_the_current_island() {
 }
 
 #[test]
+fn clock_motion_does_not_accelerate_past_the_island_morph() {
+    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+    for hz in [60.0,200.0] {
+        let mut h=H::new();
+        h.app.settings.browser_minimal=false;
+        h.app.settings.show_clock=true;
+        h.ctx.set_pixels_per_point(1.5);
+        for _ in 0..60 {h.frame(vec![]);}
+        for cursor in [Some(Pos2::new(WIN_W/2.0,12.0)),None] {
+            h.cursor=cursor;
+            let mut samples=Vec::new();
+            for _ in 0..hz as usize {
+                h.t+=1.0/hz-1.0/60.0;
+                h.frame(cursor.map(egui::Event::PointerMoved).into_iter().collect());
+                let text=h.shapes.iter().find_map(|s|match &s.shape {
+                    egui::Shape::Text(text) if text.galley.text()=="09:41"=>Some(text),_=>None,
+                }).unwrap();
+                samples.push((h.app.progress().clamp(0.0,1.0),text.visual_bounding_rect().center().x));
+            }
+            let travel=(samples.last().unwrap().1-samples[0].1).abs();
+            assert!(travel>10.0,"检查需要覆盖时间从小岛中央到顶栏的实际位移");
+            for pair in samples.windows(2) {
+                let dp=(pair[1].0-pair[0].0).abs();
+                let dx=(pair[1].1-pair[0].1).abs();
+                assert!(dx<=2.0*travel*dp+1.0,
+                    "{hz} Hz：岛体进度 {:?}，数字在单帧内跳过 {dx}，没有跟随同一进度",pair);
+            }
+        }
+    }
+}
+
+#[test]
 fn browser_minimal_preserves_preferences_and_restores_the_previous_mode(){
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());let mut h=H::new();
     h.app.settings.pet=true;h.app.settings.minimal=false;h.browser_at_top=Some(true);
