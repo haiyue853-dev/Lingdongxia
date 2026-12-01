@@ -2979,6 +2979,40 @@ fn hover_expands_with_overshoot_and_leave_collapses() {
 }
 
 #[test]
+fn hover_clock_keeps_one_opaque_digit_layer_through_the_morph() {
+    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+    for (hz,seconds,twelve,period) in [(60.0,false,false,0),(200.0,false,false,0),(200.0,true,true,1),(200.0,true,true,2)] {
+        let mut h=H::new();
+        h.app.settings.skin=crate::model::Skin::Classic;
+        h.app.settings.show_clock=true;
+        h.app.settings.resident_date=crate::model::ResidentDate::Off;
+        h.app.settings.minimal=false;
+        h.app.settings.clock_seconds=seconds;
+        h.app.settings.clock_12h=twelve;
+        h.app.settings.clock_period=period;
+        let clock=h.app.settings.clock_text("09:41:00");
+        let expected_digits=clock.split_whitespace().find(|part|part.contains(':')).unwrap();
+        for _ in 0..5 {h.frame(vec![]);}
+        for cursor in [Some(Pos2::new(WIN_W/2.0,12.0)),None] {
+            h.cursor=cursor;
+            let mut middle_frames=0;
+            for _ in 0..(hz as usize) {
+                h.t+=1.0/hz-1.0/60.0;
+                h.frame(cursor.map(egui::Event::PointerMoved).into_iter().collect());
+                let digits:Vec<_>=h.shapes.iter().filter_map(|shape|match &shape.shape {
+                    egui::Shape::Text(text) if text.galley.text()==expected_digits=>Some(text),_=>None,
+                }).collect();
+                assert_eq!(digits.len(),1,"{hz} Hz，进度 {}：时钟不能叠画两份不同字号的数字",h.app.progress());
+                assert!((digits[0].opacity_factor-1.0).abs()<0.001,
+                    "{hz} Hz，进度 {}：共享数字不能在过渡中途突然变暗",h.app.progress());
+                if (0.15..0.85).contains(&h.app.progress()) {middle_frames+=1;}
+            }
+            assert!(middle_frames>0,"检查必须覆盖展开、收起的中间帧");
+        }
+    }
+}
+
+#[test]
 fn browser_minimal_preserves_preferences_and_restores_the_previous_mode(){
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());let mut h=H::new();
     h.app.settings.pet=true;h.app.settings.minimal=false;h.browser_at_top=Some(true);
