@@ -721,6 +721,7 @@ impl App {
     // ================= 置物架 =================
     /// 标题旁的「文件 | 剪贴板」分栏，返回分栏右边缘。
     /// 页面标题处的「置物架 | 剪贴板」分栏，返回分栏右边缘。
+    #[cfg(not(feature="lite"))]
     fn shelf_tabs(&mut self, c: &Card, x: f32) -> f32 {
         let labels = [crate::tr!("置物架", "Shelf"), crate::tr!("剪贴板", "Clipboard")];
         let font = 12.0;
@@ -749,6 +750,14 @@ impl App {
         x + total
     }
 
+    #[cfg(feature="lite")]
+    pub(crate) fn page_shelf(&mut self, c: &Card, header: &Card, env: &Env, cmds: &mut Vec<Cmd>) {
+        self.shelf_tab = 1;
+        header.text(13.0, 25.0, crate::tr!("剪贴板", "Clipboard"), 12.0, W::Bold, theme::WHITE, H::Left);
+        self.page_clipboard(c, header, env, cmds);
+    }
+
+    #[cfg(not(feature="lite"))]
     pub(crate) fn page_shelf(&mut self, c: &Card, header: &Card, env: &Env, cmds: &mut Vec<Cmd>) {
         let n = self.shelf.items.len();
         let drag = self.drag_a;

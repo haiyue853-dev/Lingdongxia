@@ -1016,6 +1016,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(feature="lite"))]
     fn settings_groups_keep_every_page_reachable() {
         let groups = ["通用", "音乐", "专注与健康", "专注与健康", "待办与置物", "待办与置物", "消息提醒", "邮箱", "日程", "关于", "页面管理", "AI 额度", "天气", "外观", "位置", "系统性能", "无线设备"];
         for (tab, expected) in groups.iter().enumerate() {
@@ -1923,8 +1924,9 @@ pub(crate) const SETTINGS_TAB_PLUGIN_DETAIL: usize = 18;
 /// 侧栏：一项就是一页，不再有页内子标签。专注与健康（2、3）、待办与置物（4、5）各合成一页；
 /// 插件和关于固定在左下角，上方一条细线和功能页分开。
 /// 第四列是这一项之前的分组标题。
-fn settings_groups()->[(&'static str,usize,usize,&'static str);15 + cfg!(feature="sdk-js") as usize] {
-    [
+#[cfg(not(feature="lite"))]
+fn settings_groups()->Vec<(&'static str,usize,usize,&'static str)> {
+    vec![
         (crate::tr!("通用", "General"),0,0,crate::tr!("岛仔", "Daozai")),
         (crate::tr!("外观", "Appearance"),SETTINGS_TAB_APPEARANCE,SETTINGS_TAB_APPEARANCE,""),
         (crate::tr!("位置", "Position"),SETTINGS_TAB_POSITION,SETTINGS_TAB_POSITION,""),
@@ -1944,13 +1946,48 @@ fn settings_groups()->[(&'static str,usize,usize,&'static str);15 + cfg!(feature
         (crate::tr!("关于", "About"),9,9,""),
     ]
 }
-const SETTINGS_BOTTOM_ROWS: usize = if cfg!(feature="sdk-js") { 2 } else { 1 };
+#[cfg(feature="lite")]
+fn settings_groups()->Vec<(&'static str,usize,usize,&'static str)> {
+    vec![
+        (crate::tr!("通用", "General"),0,0,crate::tr!("岛仔", "Daozai")),
+        (crate::tr!("位置", "Position"),SETTINGS_TAB_POSITION,SETTINGS_TAB_POSITION,""),
+        (crate::tr!("剪贴板", "Clipboard"),5,5,crate::tr!("功能", "Features")),
+        (crate::tr!("消息提醒", "Notifications"),6,6,""),
+        (crate::tr!("邮箱", "Mail"),7,7,""),
+        (crate::tr!("无线设备", "Wireless Devices"),SETTINGS_TAB_WIRELESS,SETTINGS_TAB_WIRELESS,""),
+        (crate::tr!("关于", "About"),9,9,""),
+    ]
+}
+const SETTINGS_BOTTOM_ROWS: usize = if cfg!(all(feature="sdk-js",not(feature="lite"))) { 2 } else { 1 };
 /// 分页标题；合并页（3→2、5→4）显示合并后的名字。
 fn settings_tab_title(tab:usize)->&'static str{
     settings_groups().iter().find(|(_,start,end,_)|(*start..=*end).contains(&tab)).map_or(crate::tr!("通用", "General"),|g|g.0)
 }
+fn settings_content_tab(tab:usize)->usize{
+    #[cfg(feature="lite")]
+    {tab}
+    #[cfg(not(feature="lite"))]
+    {match tab {3=>2,5=>4,t=>t}}
+}
 #[cfg(test)]
 pub(crate) fn settings_tab_group_for_tests(tab:usize)->&'static str{settings_tab_title(tab)}
+
+#[cfg(all(test,feature="lite"))]
+mod lite_settings_tests {
+    use super::*;
+
+    #[test]
+    fn lite_settings_only_expose_retained_features() {
+        let groups=settings_groups();
+        let tabs:Vec<_>=groups.iter().map(|(_,start,end,_)|{assert_eq!(start,end);*start}).collect();
+        assert_eq!(tabs,[0,14,5,6,7,16,9]);
+        assert_eq!(groups[1].0,crate::tr!("位置", "Position"));
+        assert_eq!(groups[2].0,crate::tr!("剪贴板", "Clipboard"));
+        assert_eq!(settings_tab_title(5),crate::tr!("剪贴板", "Clipboard"));
+        assert_eq!(settings_content_tab(5),5);
+        assert_eq!(settings_tab_module(5),Some(crate::app::SHELF_PAGE));
+    }
+}
 
 fn settings_sidebar_row(
     ui: &mut egui::Ui, name: &str, icon: egui::ImageSource<'static>, row_h: f32,
@@ -2065,6 +2102,8 @@ impl App {
             1=>egui::include_image!("../assets/settings-icons/system/music.svg"),
             2=>egui::include_image!("../assets/settings-icons/system/focus.svg"),
             4=>egui::include_image!("../assets/settings-icons/system/tasks.svg"),
+            #[cfg(feature="lite")]
+            5=>egui::include_image!("../assets/settings-icons/system/shelf.svg"),
             6=>egui::include_image!("../assets/settings-icons/system/notifications.svg"),
             15=>egui::include_image!("../assets/settings-icons/system/performance.svg"),
             12=>egui::include_image!("../assets/settings-icons/system/weather.svg"),
@@ -2072,11 +2111,11 @@ impl App {
             8=>egui::include_image!("../assets/settings-icons/system/calendar.svg"),
             SETTINGS_TAB_APPEARANCE=>egui::include_image!("../assets/settings-icons/system/appearance.svg"),
             SETTINGS_TAB_POSITION=>egui::include_image!("../assets/settings-icons/system/position.svg"),
-            #[cfg(feature="sdk-js")]
+            #[cfg(all(feature="sdk-js",not(feature="lite")))]
             SETTINGS_TAB_PLUGINS=>egui::include_image!("../assets/settings-icons/system/shelf.svg"),
             _=>egui::include_image!("../assets/settings-icons/system/about.svg"),
         };
-        #[cfg(feature="sdk-js")]
+        #[cfg(all(feature="sdk-js",not(feature="lite")))]
         let icon = settings_tab_module(start).and_then(|page|self.plugins.appearance_icon(page,true)).unwrap_or(icon);
         let selected = (start..=end).contains(&self.settings_tab);
         let response = settings_sidebar_row(
@@ -2084,19 +2123,19 @@ impl App {
             #[cfg(feature="sdk-js")]
             None,
         );
-        #[cfg(all(windows, feature="sdk-js"))]
+        #[cfg(all(windows, feature="sdk-js",not(feature="lite")))]
         let opened_listings = start == SETTINGS_TAB_PLUGINS && self.plugins.sidebar_market_listings(ui, &response);
-        #[cfg(not(all(windows, feature="sdk-js")))]
+        #[cfg(not(all(windows, feature="sdk-js",not(feature="lite"))))]
         let opened_listings = false;
         if opened_listings || (response.clicked() && !selected) {
             self.settings_tab = start;
-            #[cfg(feature="sdk-js")]
+            #[cfg(all(feature="sdk-js",not(feature="lite")))]
             { self.settings_plugin = None; }
         }
         ui.add_space(row_gap);
     }
 
-    #[cfg(feature="sdk-js")]
+    #[cfg(all(feature="sdk-js",not(feature="lite")))]
     fn apply_settings_navigation(&mut self, route: crate::sdk_spike::local::SettingsNavigation) {
         use crate::sdk_spike::local::SettingsNavigation;
         match route {
@@ -2118,7 +2157,7 @@ impl App {
         settings_card(ui,|ui|{
             ui.horizontal(|ui|{
                 let icon=settings_page_icon(page);
-                #[cfg(feature="sdk-js")]
+                #[cfg(all(feature="sdk-js",not(feature="lite")))]
                 let icon=self.plugins.appearance_icon(page,false).unwrap_or(icon);
                 if page==crate::app::BLUETOOTH_PAGE {
                     let (rect,_)=ui.allocate_exact_size(egui::vec2(36.0,36.0),egui::Sense::hover());
@@ -2148,8 +2187,11 @@ impl App {
         if enable {self.set_page_visible(page,true);}
         if open {
             self.settings_open=false;
+            #[cfg(not(feature="lite"))]
             if page==crate::app::CALENDAR_PAGE {self.open_calendar(None);}
             else {if page==crate::app::SHELF_PAGE {self.shelf_tab=0;} self.show_page(page);}
+            #[cfg(feature="lite")]
+            {if page==crate::app::SHELF_PAGE {self.shelf_tab=1;} self.show_page(page);}
         }
         self.module_on(page)
     }
@@ -2157,16 +2199,29 @@ impl App {
         let autostart=autostart.into();
         // 设置弹窗独立于页面的灰显区域。模块关掉后撤下弹窗，避免继续操作。
         if !self.module_on(crate::app::MAIL_PAGE) {self.mail.form.open=false;}
+        #[cfg(not(feature="lite"))]
+        {
         if !self.module_on(crate::app::CALENDAR_PAGE) {self.calendar.form.dismiss_add_dialog();}
         if !self.module_on(crate::app::QUOTA_PAGE)&&self.quota.connect_open {self.quota_close_connection();}
+        }
         if !self.settings_open{
+            #[cfg(not(feature="lite"))]
+            {
             if self.window_layout().close(){release_support_images(ctx);}
             release_support_codes(ctx);
             self.weather_source.close();
+            }
+            #[cfg(feature="lite")]
+            {self.window_layout().close();}
         }
+        #[cfg(not(feature="lite"))]
+        {
         self.updates.poll(ctx);
         self.updates.dialog_ui(ctx);
+        }
         if !self.settings_open{return;}
+        #[cfg(feature="lite")]
+        if !crate::edition::settings_tab_available(self.settings_tab) {self.settings_tab=0;}
         let id=egui::ViewportId::from_hash_of("daozai-settings");
         let focus_requested=std::mem::take(&mut self.settings_focus_requested);
         let opening=self.window_layout().open();
@@ -2191,16 +2246,20 @@ impl App {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
                 ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
             }
-            if ctx.input(|i|i.viewport().close_requested()){self.settings_open=false;self.quota_close_connection();self.calendar.form.dismiss_add_dialog();}
+            if ctx.input(|i|i.viewport().close_requested()){
+                self.settings_open=false;
+                #[cfg(not(feature="lite"))]
+                {self.quota_close_connection();self.calendar.form.dismiss_add_dialog();}
+            }
             let before=format!("{:?}",self.settings);
-            #[cfg(all(windows, feature="sdk-js"))]
+            #[cfg(all(windows, feature="sdk-js",not(feature="lite")))]
             ctx.request_repaint_after(self.plugins.poll_market_listings());
-            #[cfg(feature="sdk-js")]
+            #[cfg(all(feature="sdk-js",not(feature="lite")))]
             let plugin_pages: Vec<_> = self.plugins.standalone_settings_pages()
                 .map(|(id, name)| (id.to_owned(), name.to_owned())).collect();
-            #[cfg(not(feature="sdk-js"))]
+            #[cfg(any(not(feature="sdk-js"),feature="lite"))]
             let plugin_pages: &[(String, String)] = &[];
-            #[cfg(feature="sdk-js")]
+            #[cfg(all(feature="sdk-js",not(feature="lite")))]
             if self.settings_tab == SETTINGS_TAB_PLUGIN_DETAIL
                 && !plugin_pages.iter().any(|(id, _)| self.settings_plugin.as_ref() == Some(id))
             {
@@ -2211,15 +2270,15 @@ impl App {
                 ui.add_space(2.0);
                 let groups = settings_groups();
                 let builtin_rows=groups.iter().filter(|&&(_,start,end,_)|self.settings_group_visible(start,end)).count();
-                #[cfg(feature="sdk-js")]
+                #[cfg(all(feature="sdk-js",not(feature="lite")))]
                 let plugin_rows=plugin_pages.iter().filter(|(id,_)|!self.plugins.status_page_settings_hidden(id)).count();
-                #[cfg(not(feature="sdk-js"))]
+                #[cfg(any(not(feature="sdk-js"),feature="lite"))]
                 let plugin_rows=0;
                 let per=(ui.available_height()-80.0)/(builtin_rows+plugin_rows) as f32;
                 let row_h=(per-6.0).clamp(20.0,32.0);
                 let row_gap=(per-3.0-row_h).clamp(0.0,3.0);
                 let (main, bottom) = groups.split_at(groups.len()-SETTINGS_BOTTOM_ROWS);
-                let (general, features) = main.split_at(4);
+                let (general, features) = main.split_at(if cfg!(feature="lite"){2}else{4});
                 let builtin_order = self.settings.page_order;
                 let plugin_order = self.settings.plugin_page_order.clone();
                 let order = crate::model::ordered_pages(&builtin_order, &plugin_order, plugin_pages.iter().map(|(id, _)| id.as_str()));
@@ -2257,7 +2316,7 @@ impl App {
                                     }
                                 }
                                 crate::model::OrderedPage::Plugin(_plugin_id) => {
-                                    #[cfg(feature="sdk-js")]
+                                    #[cfg(all(feature="sdk-js",not(feature="lite")))]
                                     {
                                         let Some((id, name)) = plugin_pages.iter().find(|(id, _)| id == _plugin_id) else { continue; };
                                         if self.plugins.status_page_settings_hidden(id) {continue;}
@@ -2290,17 +2349,17 @@ impl App {
             });
             egui::CentralPanel::default().frame(egui::Frame::new().fill(settings_color(ctx,Color32::from_rgb(25,25,27),Color32::from_rgb(246,247,249))).inner_margin(egui::Margin::symmetric(22,16))).show(ctx,|ui|{
                 settings_apply_style(ui);
-                #[cfg(feature="sdk-js")]
+                #[cfg(all(feature="sdk-js",not(feature="lite")))]
                 let plugin = plugin_pages.iter().find(|(id, _)| {
                     self.settings_tab == SETTINGS_TAB_PLUGIN_DETAIL && self.settings_plugin.as_ref() == Some(id)
                 });
                 let title = settings_tab_title(self.settings_tab);
-                #[cfg(feature="sdk-js")]
+                #[cfg(all(feature="sdk-js",not(feature="lite")))]
                 let title = plugin.map_or(title, |(_, name)| name.as_str());
                 ui.horizontal(|ui|{
                     let label = egui::RichText::new(title).size(18.0).strong()
                         .color(settings_color(ctx,Color32::WHITE,Color32::from_rgb(30,34,41)));
-                    #[cfg(feature="sdk-js")]
+                    #[cfg(all(feature="sdk-js",not(feature="lite")))]
                     if let Some((id, _)) = plugin {
                         let can_open = self.plugins.status_pages().any(|(page, _)| page == id);
                         let title_width = (ui.available_width() - if can_open { 106.0 } else { 0.0 }).max(90.0);
@@ -2324,43 +2383,45 @@ impl App {
                     }
                     ui.label(label);
                     // 插件页：「集市 / 已安装」切换放在标题同一行的右侧。
-                    #[cfg(feature="sdk-js")]
+                    #[cfg(all(feature="sdk-js",not(feature="lite")))]
                     if self.settings_tab==SETTINGS_TAB_PLUGINS {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|self.plugins.header_tabs(ui));
                     }
                 });
                 ui.add_space(6.0);
                 // 合并页：健康（3）并入专注（2），置物（4→5）并入待办，旧序号仍能打开对应页面。
-                let tab=match self.settings_tab {3=>2,5=>4,t=>t};
+                let tab=settings_content_tab(self.settings_tab);
+                #[cfg(not(feature="lite"))]
                 if tab != 9 { release_support_images(ctx); }
                 let scroll = egui::ScrollArea::vertical().auto_shrink([false,false]);
-                #[cfg(feature="sdk-js")]
+                #[cfg(all(feature="sdk-js",not(feature="lite")))]
                 let scroll = if let Some((id, _)) = plugin { scroll.id_salt(("settings-plugin-scroll", id)) }
                     else { scroll.id_salt(("settings-scroll",tab)) };
-                #[cfg(all(windows, feature="sdk-js"))]
+                #[cfg(all(windows, feature="sdk-js",not(feature="lite")))]
                 let scroll = if tab == SETTINGS_TAB_PLUGINS && plugin.is_none() {
                     scroll.id_salt(self.plugins.settings_scroll_id(ui))
                 } else { scroll };
-                #[cfg(not(feature="sdk-js"))]
+                #[cfg(any(not(feature="sdk-js"),feature="lite"))]
                 let scroll = scroll.id_salt(("settings-scroll",tab));
                 let _scroll_output=scroll.show(ui,|ui|{
                     // 右侧给滚动条留出空隙，卡片和开关不会被它压住。
                     ui.set_width((ui.available_width()-12.0).max(240.0));
-                    #[cfg(feature="sdk-js")]
+                    #[cfg(all(feature="sdk-js",not(feature="lite")))]
                     if let Some((id, _)) = plugin {
                         self.plugins.standalone_settings(ui, id);
                         return;
                     }
-                    #[cfg(any(feature="sdk-js",feature="sdk-wasm"))]
+                    #[cfg(all(not(feature="lite"),any(feature="sdk-js",feature="sdk-wasm")))]
                     if tab==4 {crate::sdk_spike::live_settings(ui);}
                     match tab {
+                    #[cfg(not(feature="lite"))]
                     15=>{
                         let on=self.settings_feature_header(ui,crate::app::PERFORMANCE_PAGE,crate::tr!("查看硬件负载和实时吞吐量", "Hardware load and throughput in real time"),|_,_|{});
                         ui.add_enabled_ui(on,|ui|self.performance_settings(ui));
                     }
                     SETTINGS_TAB_WIRELESS=>{
                         let on=self.settings_feature_header(ui,crate::app::BLUETOOTH_PAGE,crate::tr!("查看蓝牙电量和 2.4G 接收器状态", "Bluetooth battery levels and 2.4 GHz receiver status"),|_,_|{});
-                        #[cfg(all(windows,feature="sdk-js"))]
+                        #[cfg(all(windows,feature="sdk-js",not(feature="lite")))]
                         self.plugins.wireless_settings(ui, &self.wireless_enhancement, on);
                         ui.add_enabled_ui(on,|ui|{
                             settings_label(ui,crate::tr!("岛上常驻", "Always on the Island"));
@@ -2380,7 +2441,7 @@ impl App {
                             });
                         });
                     }
-                    #[cfg(feature="sdk-js")]
+                    #[cfg(all(feature="sdk-js",not(feature="lite")))]
                     SETTINGS_TAB_PLUGINS=>{
                         let on=self.module_on(crate::app::TODO_PAGE);
                         let calendar_on=self.module_on(crate::app::CALENDAR_PAGE);
@@ -2389,20 +2450,23 @@ impl App {
                             #[cfg(all(windows,feature="sdk-material"))] self.material_active_id.as_deref().filter(|_| self.material_capture_forced),
                         ){self.apply_settings_navigation(route);}
                     }
+                    #[cfg(not(feature="lite"))]
                     12=>{
                         let on=self.settings_feature_header(ui,crate::app::WEATHER_PAGE,crate::tr!("当地天气与七日预报", "Local weather and a seven-day forecast"),|_,_|{});
                         ui.add_space(4.0);
                         ui.add_enabled_ui(on,|ui|self.weather_settings(ui));
                     }
+                    #[cfg(not(feature="lite"))]
                     11=>{
                         let on=self.settings_feature_header(ui,crate::app::QUOTA_PAGE,crate::tr!("每 3 分钟自动更新剩余额度", "Refresh remaining usage every 3 minutes"),|_,_|{});
                         ui.add_space(4.0);
                         ui.add_enabled_ui(on,|ui|{
                             self.quota_settings(ui);
-                            #[cfg(feature="sdk-js")]
+                            #[cfg(all(feature="sdk-js",not(feature="lite")))]
                             self.plugins.settings(ui,"quota",on);
                         });
                     }
+                    #[cfg(not(feature="lite"))]
                     SETTINGS_TAB_PAGES=>{
                         ui.label(egui::RichText::new(crate::tr!("选择需要的页面和状态组件。", "Choose which pages and status items to show.")).size(12.0).color(settings_color(ctx,Color32::from_gray(180),Color32::from_gray(75))));
                         // 岛上显示：收起时的常驻内容在这里统一排序和开关；岛上歌词属于音乐的显示方式，在音乐页设置。
@@ -2489,7 +2553,7 @@ impl App {
                                             }
                                         }
                                         OrderedPage::Plugin(_id) => {
-                                            #[cfg(feature="sdk-js")]
+                                            #[cfg(all(feature="sdk-js",not(feature="lite")))]
                                             if let Some(route) = self.plugins.status_page_settings(ui, _id) {
                                                 self.apply_settings_navigation(route);
                                             }
@@ -2566,11 +2630,18 @@ impl App {
                         });
                         settings_label(ui,crate::tr!("时间日期格式", "Date & Time"));
                         settings_card(ui,|ui|{
+                            #[cfg(feature="lite")]
+                            {
+                                setting_row(ui,crate::tr!("时间", "Time"),crate::tr!("关闭后仍可在展开顶栏查看", "Time stays visible in the expanded header"),&mut self.settings.show_clock);
+                                ui.separator();
+                            }
                             settings_control_row_right(ui,crate::tr!("时间制式", "Time Format"),|ui|{settings_segmented(ui,&mut self.settings.clock_12h,&[(false,crate::tr!("24 小时", "24-hour")),(true,crate::tr!("12 小时", "12-hour"))],72.0);});
                             settings_control_row_right(ui,crate::tr!("时段文字", "Time of Day"),|ui|{settings_segmented(ui,&mut self.settings.clock_period,&[(0,crate::tr!("不显示", "Hidden")),(1,crate::tr!("上午 / 下午", "AM / PM")),(2,crate::tr!("详细时段", "Detailed"))],72.0);});
                             if self.settings.clock_period==2 {settings_hint(ui,crate::tr!("详细时段：凌晨、上午、中午、下午、傍晚、晚上", "Detailed labels include early morning, morning, noon, afternoon, evening, and night."));}
                             ui.separator();
                             setting_row(ui,crate::tr!("显示秒数", "Show Seconds"),crate::tr!("时间显示为 14:32:08", "Show time as 14:32:08"),&mut self.settings.clock_seconds);
+                            #[cfg(not(feature="lite"))]
+                            {
                             ui.separator();
                             let mut date_modes=|ui:&mut egui::Ui|{
                                 use crate::model::ResidentDate;
@@ -2590,6 +2661,7 @@ impl App {
                             } else {
                                 settings_control_row_right(ui,crate::tr!("日期常驻", "Show Date"),date_modes);
                             }
+                            }
                         });
                         settings_label(ui,crate::tr!("启动", "Startup"));
                         settings_card(ui,|ui|{
@@ -2602,7 +2674,8 @@ impl App {
                             setting_row(ui,crate::tr!("开机启动", "Start with Windows"),hint,&mut a);
                             if a!=enabled{self.pending.push(Cmd::SetAutostart(a));}
                             ui.separator();
-                            setting_row(ui,crate::tr!("全屏时隐藏", "Hide in Full Screen"),crate::tr!("全屏隐藏岛仔，健康提醒静默保留", "Hide Daozai during full-screen activity. Health alerts stay quiet."),&mut self.settings.hide_fullscreen);
+                            let fullscreen_hint=if cfg!(feature="lite"){crate::tr!("全屏时自动隐藏岛仔", "Hide Daozai during full-screen activity")}else{crate::tr!("全屏隐藏岛仔，健康提醒静默保留", "Hide Daozai during full-screen activity. Health alerts stay quiet.")};
+                            setting_row(ui,crate::tr!("全屏时隐藏", "Hide in Full Screen"),fullscreen_hint,&mut self.settings.hide_fullscreen);
                             ui.separator();
                             #[cfg(windows)]
                             let supported = crate::native::Window::capture_exclusion_supported();
@@ -2648,13 +2721,14 @@ impl App {
                             }
                         });
                     }
+                    #[cfg(not(feature="lite"))]
                     SETTINGS_TAB_APPEARANCE=>{
                         settings_label(ui,crate::tr!("岛体外观", "Island Appearance"));
                         settings_card(ui,|ui|{
                             use crate::model::{self as model,Skin};
-                            #[cfg(feature="sdk-js")]
+                            #[cfg(all(feature="sdk-js",not(feature="lite")))]
                             let plugin_picker=self.plugins.appearance_picker(ui,crate::sdk_spike::local::appearance_assets::Kind::Skin,Some(&mut self.settings.skin));
-                            #[cfg(not(feature="sdk-js"))]
+                            #[cfg(any(not(feature="sdk-js"),feature="lite"))]
                             let plugin_picker=false;
                             if !plugin_picker {
                                 let skins:Vec<(Skin,&str)>=Skin::ALL.iter().map(|s|(*s,s.label())).collect();
@@ -2676,7 +2750,7 @@ impl App {
                                     ctx.request_repaint_of(egui::ViewportId::ROOT);
                                 }
                             }
-                            #[cfg(feature="sdk-js")]
+                            #[cfg(all(feature="sdk-js",not(feature="lite")))]
                             self.plugins.appearance_picker(ui,crate::sdk_spike::local::appearance_assets::Kind::Icon,None);
                             ui.separator();
                             let shapes:Vec<(model::IslandShape,&str)>=model::IslandShape::ALL.iter().map(|s|(*s,s.label())).collect();
@@ -2702,7 +2776,7 @@ impl App {
                             let mut pet=self.settings.pet;
                             setting_row(ui,crate::tr!("岛仔吉祥物", "Daozai Mascot"),crate::tr!("收起时常驻，播放音乐时一起唱歌", "Show the mascot when collapsed and animate it during music playback"),&mut pet);
                             if pet!=self.settings.pet {self.set_pet(pet);}
-                            #[cfg(feature="sdk-js")]
+                            #[cfg(all(feature="sdk-js",not(feature="lite")))]
                             {
                                 use crate::sdk_spike::local::appearance_assets::Kind;
                                 self.plugins.appearance_picker(ui, Kind::PetBody, None);
@@ -2734,7 +2808,10 @@ impl App {
                                 // 换边后偏移的含义变了（水平 ↔ 上下），回到居中。
                                 if settings_segmented(ui,&mut self.settings.dock,&docks,64.0) {self.settings.island_offset=0;}
                             });
-                            if self.settings.dock.is_side() {settings_hint(ui,crate::tr!("左右停靠时竖向排列；吉祥物和岛上歌词在顶部或底部停靠时显示。", "Side docking uses a vertical layout. Dock at the top or bottom for the mascot and lyrics."));}
+                            if self.settings.dock.is_side() {
+                                let hint=if cfg!(feature="lite"){crate::tr!("左右停靠时竖向排列。", "Side docking uses a vertical layout.")}else{crate::tr!("左右停靠时竖向排列；吉祥物和岛上歌词在顶部或底部停靠时显示。", "Side docking uses a vertical layout. Dock at the top or bottom for the mascot and lyrics.")};
+                                settings_hint(ui,hint);
+                            }
                             let side=self.settings.dock.is_side();
                             settings_control_row(ui,if side{crate::tr!("上下位置", "Vertical")}else{crate::tr!("水平位置", "Horizontal")},56.0,|ui|{
                                 ui.horizontal_wrapped(|ui|{
@@ -2770,6 +2847,7 @@ impl App {
                             }
                         });
                     }
+                    #[cfg(not(feature="lite"))]
                     1=>{
                         let on=self.settings_feature_header(ui,crate::app::MUSIC_PAGE,crate::tr!("播放控制与同步歌词", "Playback controls and synced lyrics"),|_,_|{});
                         ui.add_enabled_ui(on,|ui|{
@@ -2779,7 +2857,7 @@ impl App {
                                 ui.separator();
                                 setting_row(ui,crate::tr!("展开时显示歌词", "Lyrics in Expanded View"),crate::tr!("在播放器右侧同步滚动", "Scroll synced lyrics beside playback controls"),&mut self.settings.lyrics_enabled);
                                 self.show_lyrics=self.settings.lyrics_enabled;
-                                #[cfg(feature="sdk-js")]
+                                #[cfg(all(feature="sdk-js",not(feature="lite")))]
                                 {
                                     self.plugins.appearance_picker(ui,crate::sdk_spike::local::appearance_assets::Kind::Lyrics,None);
                                     if self.plugins.lyrics_surface(true).is_some() {
@@ -2804,6 +2882,7 @@ impl App {
                             });
                         });
                     }
+                    #[cfg(not(feature="lite"))]
                     2=>{
                         let on=self.settings_feature_header(ui,crate::app::FOCUS_PAGE,crate::tr!("番茄钟与休息计时", "Pomodoro and break timers"),|_,_|{});
                         ui.add_enabled_ui(on,|ui|{
@@ -2866,10 +2945,11 @@ impl App {
                             });
                         });
                     }
+                    #[cfg(not(feature="lite"))]
                     4=>{
                         let on=self.settings_feature_header(ui,crate::app::TODO_PAGE,crate::tr!("任务清单与到期提醒", "Task lists and due alerts"),|_,_|{});
                         let _=on;
-                        #[cfg(feature="sdk-js")] self.plugins.settings(ui,"tasks",on);
+                        #[cfg(all(feature="sdk-js",not(feature="lite")))] self.plugins.settings(ui,"tasks",on);
                         ui.add_space(12.0);
                         let on=self.settings_feature_header(ui,crate::app::SHELF_PAGE,crate::tr!("临时收纳文件与剪贴板", "Temporary file shelf and clipboard"),|_,_|{});
                         ui.add_enabled_ui(on,|ui|{
@@ -2882,13 +2962,22 @@ impl App {
                             });
                         });
                     }
+                    #[cfg(feature="lite")]
+                    5=>{
+                        settings_card(ui,|ui|{
+                            setting_row(ui,crate::tr!("记录剪贴板", "Clipboard History"),crate::tr!("保存最近复制的文字，点一下再次复制", "Keep recent copied text and click to copy it again"),&mut self.settings.clipboard_history);
+                            settings_hint(ui,&crate::tr!("本机保存最近 {} 条；密码管理器标记为敏感的内容不会记录。", "Keep the last {} entries on this PC. Items marked as sensitive by password managers are skipped.";crate::clipboard::MAX_RECENT));
+                            if ui.button(crate::tr!("打开剪贴板", "Open Clipboard")).clicked(){self.settings_open=false;self.shelf_tab=1;self.show_page(crate::app::SHELF_PAGE);}
+                        });
+                    }
                     6=>{
                         let sub=|ui:&mut egui::Ui,title:&str,description:&str,value:&mut bool|{
                             ui.horizontal(|ui|{ui.add_space(22.0);ui.vertical(|ui|setting_row(ui,title,description,value));});
                         };
                         settings_label(ui,crate::tr!("提醒", "Alerts"));
                         settings_card(ui,|ui|{
-                            setting_row(ui,crate::tr!("提醒总开关", "Enable Alerts"),crate::tr!("关闭后饮水、专注、待办及聊天软件提醒都不显示", "Show alerts for hydration, focus, tasks, and chat apps"),&mut self.settings.notifications);
+                            let alerts_hint=if cfg!(feature="lite"){crate::tr!("关闭后不显示应用消息提醒", "Show alerts for app notifications")}else{crate::tr!("关闭后饮水、专注、待办及聊天软件提醒都不显示", "Show alerts for hydration, focus, tasks, and chat apps")};
+                            setting_row(ui,crate::tr!("提醒总开关", "Enable Alerts"),alerts_hint,&mut self.settings.notifications);
                             // 提醒方式由系统通知和提示音两个设置共同决定。
                             ui.separator();
                             ui.add_enabled_ui(self.settings.notifications,|ui|{
@@ -2901,11 +2990,14 @@ impl App {
                         });
                         settings_label(ui,crate::tr!("系统提示", "System Alerts"));
                         settings_card(ui,|ui|{
+                            #[cfg(not(feature="lite"))]
+                            {
                             setting_row(ui,crate::tr!("系统状态", "System Status"),crate::tr!("音量、充电、网络和键盘状态", "Volume, charging, network, and keyboard status"),&mut self.settings.system_hud);
                             ui.add_enabled_ui(self.settings.system_hud,|ui|{
                                 sub(ui,crate::tr!("输入法切换提示", "Input Language Alerts"),crate::tr!("切换中英文或输入语言时，在岛上显示短提示", "Show a brief alert on the island when switching input languages"),&mut self.settings.input_language_hud);
                             });
                             ui.separator();
+                            }
                             setting_row(ui,crate::tr!("蓝牙设备连接", "Bluetooth Connections"),crate::tr!("连接与断开时提醒", "Show alerts when devices connect or disconnect"),&mut self.settings.bluetooth_notifications);
                         });
                         // 聊天软件：一个软件一行、一个开关；附属选项缩进跟在所属软件下面。
@@ -3002,12 +3094,13 @@ impl App {
                             });
                             if close || modal.should_close() {ctx.data_mut(|d|d.remove::<bool>(connect_id));}
                         }
-                        #[cfg(windows)]
+                        #[cfg(all(windows,not(feature="lite")))]
                         self.plugin_notice_settings(ui);
                     }
                     7=>{
                         let mut add_mail=false;
-                        let on=self.settings_feature_header(ui,crate::app::MAIL_PAGE,crate::tr!("新邮件提醒与验证码；岛上歌词模式显示右侧图标", "Mail and verification code alerts, with an icon next to island lyrics"),|_,_|{});
+                        let mail_description=if cfg!(feature="lite"){crate::tr!("新邮件提醒、邮件列表与正文、验证码", "Mail alerts, inbox, message content, and verification codes")}else{crate::tr!("新邮件提醒与验证码；岛上歌词模式显示右侧图标", "Mail and verification code alerts, with an icon next to island lyrics")};
+                        let on=self.settings_feature_header(ui,crate::app::MAIL_PAGE,mail_description,|_,_|{});
                         ui.add_enabled_ui(on,|ui|{
                         settings_label(ui,crate::tr!("设置", "Settings"));
                         settings_card(ui,|ui|{
@@ -3024,6 +3117,8 @@ impl App {
                                 setting_row(ui,crate::tr!("同步邮件操作到邮箱", "Sync Mail Changes"),crate::tr!("已读、删除和恢复同步到邮箱；关闭时只整理岛仔里的记录，切换不会补交之前的操作", "Sync read, delete, and restore actions to your mail server. Changes made while this setting is off stay in Daozai."),&mut self.settings.mail_sync_operations);
                             });
                             if sync_before!=self.settings.mail_sync_operations{self.mail_manage_mode_changed();}
+                            #[cfg(not(feature="lite"))]
+                            {
                             ui.separator();
                             ui.horizontal(|ui|{
                                 ui.vertical(|ui|{
@@ -3033,6 +3128,7 @@ impl App {
                                 });
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{if ui.button(crate::tr!("在日程中设置 ›", "Open Calendar Settings ›")).clicked(){self.settings_tab=8;}});
                             });
+                            }
                             settings_advanced(ui,"settings-mail-advanced",|ui|{
                                 setting_choices(ui,crate::tr!("验证码隐藏", "Hide Codes"),&mut self.settings.mail_code_hide_seconds,[30,60,300],crate::tr!("秒", "s"));
                                 settings_hint(ui,crate::tr!("明确有效时长更短时提前隐藏；隐藏不代表失效，主动查看后 15 秒再次隐藏。", "Codes with a shorter expiration hide sooner. Revealed codes hide again after 15 seconds."));
@@ -3093,7 +3189,7 @@ impl App {
                                                     if !self.mail.note.is_empty(){ui.add_space(3.0);ui.add(egui::Label::new(egui::RichText::new(&self.mail.note).size(12.0).color(settings_color(ctx,Color32::from_gray(180),Color32::from_gray(75)))).wrap());}
                         });
                         });
-                        #[cfg(feature="sdk-js")]
+                        #[cfg(all(feature="sdk-js",not(feature="lite")))]
                         self.plugins.settings(ui,"mail",on);
                         // 添加邮箱：一次性的长表单放进弹窗，页面上只保留账号列表。
                         let form_id=egui::Id::new("settings-mail-add");
@@ -3183,6 +3279,7 @@ impl App {
                             }
                         }
                     }
+                    #[cfg(not(feature="lite"))]
                     8=>{
                         ui.spacing_mut().item_spacing.y=4.0;
                         let mut open_add=false;
@@ -3195,7 +3292,7 @@ impl App {
                             setting_choices(ui,crate::tr!("会议提前", "Alert Lead"),&mut self.settings.mail_ics,[5,15,30],crate::tr!("分钟", " min"));
                             settings_hint(ui,crate::tr!("与邮件中的会议邀请共用提醒，同一场会议只提醒一次。", "Calendar and email invitations share one alert per meeting."));
                         });
-                        #[cfg(feature="sdk-js")] self.plugins.settings(ui,"calendar",on);
+                        #[cfg(all(feature="sdk-js",not(feature="lite")))] self.plugins.settings(ui,"calendar",on);
                         settings_label(ui,crate::tr!("日历账号", "Calendar Account"));
                         let mut import=false;
                         settings_card(ui,|ui|{
@@ -3360,6 +3457,21 @@ impl App {
                             if close || modal.should_close() {self.calendar.form.dismiss_add_dialog();}
                         }
                     }
+                    #[cfg(feature="lite")]
+                    _=>{
+                        settings_label(ui,crate::tr!("岛仔 · 精简版", "Daozai · Lite"));
+                        settings_card(ui,|ui|{
+                            ui.label(egui::RichText::new(crate::tr!("版本 {}", "Version {}";env!("CARGO_PKG_VERSION"))).size(13.0));
+                            settings_hint(ui,crate::tr!("消息通知、邮箱、文字剪贴板与无线设备。", "App notifications, mail, text clipboard, and wireless devices."));
+                            ui.label("MIT License · Copyright (c) 2026 小唐的Token and Daozai contributors");
+                            if ui.button(crate::tr!("打开本地数据目录", "Open Data Folder")).clicked(){self.pending.push(Cmd::Open(crate::model::config_dir()));}
+                            ui.horizontal_wrapped(|ui|{
+                                ui.label(egui::RichText::new(crate::tr!("设备图标：Solar Icons · 480 Design", "Device icons: Solar Icons · 480 Design")).size(11.0));
+                                ui.hyperlink_to("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/");
+                            });
+                        });
+                    }
+                    #[cfg(not(feature="lite"))]
                     _=>{
                         settings_label(ui,crate::tr!("岛仔 Daozai", "Daozai"));
                         settings_card(ui,|ui|{
@@ -3384,7 +3496,7 @@ impl App {
                     }
                     }
                 });
-                #[cfg(all(windows,feature="sdk-js"))]
+                #[cfg(all(windows,feature="sdk-js",not(feature="lite")))]
                 if tab==SETTINGS_TAB_PLUGINS && plugin.is_none() && self.plugins.market_visible(ui) {
                     self.plugins.market_return_top(ui,&_scroll_output);
                 }
@@ -3393,9 +3505,14 @@ impl App {
             if before!=format!("{:?}",self.settings){self.settings.save();}
             ctx.set_style(original_style);
         });
-        if !self.settings_open && self.window_layout().close(){release_support_images(ctx);}
-        if self.settings_open&&self.module_on(crate::app::WEATHER_PAGE) {self.weather_tutorial_ui(ctx);}
-        else {self.weather_source.close();}
+        #[cfg(not(feature="lite"))]
+        {
+            if !self.settings_open && self.window_layout().close(){release_support_images(ctx);}
+            if self.settings_open&&self.module_on(crate::app::WEATHER_PAGE) {self.weather_tutorial_ui(ctx);}
+            else {self.weather_source.close();}
+        }
+        #[cfg(feature="lite")]
+        if !self.settings_open {self.window_layout().close();}
     }
 }
 

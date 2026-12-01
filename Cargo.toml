@@ -16,6 +16,11 @@ name = "daozai"
 path = "src/main.rs"
 
 [[bin]]
+name = "daozai-lite"
+path = "src/main.rs"
+required-features = ["lite"]
+
+[[bin]]
 name = "daozai-codex-adapter"
 path = "src/bin/daozai-codex-adapter.rs"
 
@@ -26,6 +31,7 @@ path = "src/bin/daozai-record/main.rs"
 required-features = ["record"]
 
 [features]
+lite = []
 record = []
 sdk-js = ["dep:ab_glyph"]
 sdk-material = [
@@ -156,3 +162,9 @@ lto = true
 codegen-units = 1
 strip = true
 panic = "abort"
+
+# 精简版保持优化构建，使用并行代码生成和 ThinLTO 缩短本机迭代。
+[profile.lite]
+inherits = "release"
+lto = "thin"
+codegen-units = 8

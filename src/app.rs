@@ -88,8 +88,8 @@ fn pill_shadow(painter:&egui::Painter,rect:Rect,radius:f32,strength:f32){
         painter.rect_filled(r,radius+grow*0.8,Color32::from_black_alpha((255.0*a*strength) as u8));
     }
 }
-pub(crate) const PAGE_NAMES: [&str; 11] = ["音乐", "专注", "健康", "置物架", "待办", "邮箱", "AI 额度", "日程", "天气", "系统性能", "无线设备"];
-const PAGE_NAMES_ENGLISH: [&str; PAGE_NAMES.len()] = ["Music", "Focus", "Health", "Shelf", "Tasks", "Mail", "AI Usage", "Calendar", "Weather", "Performance", "Wireless"];
+pub(crate) const PAGE_NAMES: [&str; 11] = ["音乐", "专注", "健康", if cfg!(feature="lite"){"剪贴板"}else{"置物架"}, "待办", "邮箱", "AI 额度", "日程", "天气", "系统性能", "无线设备"];
+const PAGE_NAMES_ENGLISH: [&str; PAGE_NAMES.len()] = ["Music", "Focus", "Health", if cfg!(feature="lite"){"Clipboard"}else{"Shelf"}, "Tasks", "Mail", "AI Usage", "Calendar", "Weather", "Performance", "Wireless"];
 pub(crate) const PAGE_SHORTCUT_KEYS: [&str; PAGE_NAMES.len()] = [
     "music", "focus", "health", "shelf", "tasks", "mail", "quota", "calendar", "weather",
     "performance", "wireless",
@@ -1075,6 +1075,7 @@ pub struct App {
 
 impl App {
     pub fn new(ctx: &egui::Context, opts: Options) -> Self {
+        let opts=if crate::edition::is_lite(){Options{fetch_lyrics:false,..opts}}else{opts};
         theme::load_fonts(ctx);
         egui_extras::install_image_loaders(ctx);
         ctx.set_theme(egui::ThemePreference::Dark);
@@ -1097,8 +1098,8 @@ impl App {
         #[cfg(not(feature="sdk-js"))]
         let status_pages = [];
         let initial_page = Self::visible_navigation_pages(&settings, &status_pages).next().unwrap_or(MUSIC_PAGE);
-        let weather_source=crate::weather_source_ui::State::load();
-        let mut weather=crate::weather::State::load(&settings.weather_city,settings.weather_position.as_ref());
+        let weather_source=if crate::edition::is_lite(){Default::default()}else{crate::weather_source_ui::State::load()};
+        let mut weather=if crate::edition::is_lite(){Default::default()}else{crate::weather::State::load(&settings.weather_city,settings.weather_position.as_ref())};
         if weather_source.displayed==crate::weather_source_ui::Provider::Qweather {weather.snapshot=weather_source.runtime.snapshot();}
         Self {
             #[cfg(windows)]
@@ -1130,9 +1131,9 @@ impl App {
             material_active_id: None,
             #[cfg(all(windows, feature = "sdk-material"))]
             material_appearance: Default::default(),
-            todos: model::TodoList::load(),
+            todos: if crate::edition::is_lite(){Default::default()}else{model::TodoList::load()},
             water: model::Water::default(),
-            shelf: model::Shelf::load(),
+            shelf: if crate::edition::is_lite(){Default::default()}else{model::Shelf::load()},
             w: Spring::new(bw, CLOSE.0, CLOSE.1),
             h: Spring::new(bh, CLOSE.0, CLOSE.1),
             page_height: Spring::new(PH, OPEN_H.0, OPEN_H.1),
@@ -1187,7 +1188,7 @@ impl App {
             shelf_born: HashMap::new(),
             icons: Default::default(), avoidance: Default::default(),
             confirm_clear: None,
-            shelf_tab: 0,
+            shelf_tab: if crate::edition::is_lite(){1}else{0},
             clipboard: crate::clipboard::Shared::new(clipboard_on),
             clip_first: 0,
             clip_confirm_clear: None,
@@ -1200,7 +1201,7 @@ impl App {
             health_time: false,
             remind_t: Spring::new(1.0, 400.0, 0.8),
             last_reminder: 0.0,
-            health_pending: model::load_health_pending(),
+            health_pending: if crate::edition::is_lite(){[false;2]}else{model::load_health_pending()},
             fullscreen_hidden: false,
             sit_start: 0.0,
             sit_t: Spring::new(1.0, 400.0, 0.8),
@@ -1258,11 +1259,11 @@ impl App {
             bt_initialized: false,
             mail: MailState { accounts: mail::load_accounts(), ..Default::default() },
             mail_lines_cache: Vec::new(),
-            calendar: CalendarState::load(),
-            quota: crate::quota_ui::State::load(),
+            calendar: if crate::edition::is_lite(){Default::default()}else{CalendarState::load()},
+            quota: if crate::edition::is_lite(){Default::default()}else{crate::quota_ui::State::load()},
             weather,
             weather_source,
-            updates: crate::updates::State::load(model::config_dir().join("update-check.json")),
+            updates: if crate::edition::is_lite(){Default::default()}else{crate::updates::State::load(model::config_dir().join("update-check.json"))},
             supporters: crate::supporters::State::new(model::config_dir().join("supporters")),
             performance: Default::default(), resident: Default::default(), resident_power:(None,false),
         }
@@ -1848,6 +1849,7 @@ impl App {
     }
 
     pub fn show_page(&mut self,page:usize) {
+        if !crate::edition::page_available(page) {return;}
         if !self.module_on(page) {
             self.open_page_settings(page);
             return;
@@ -1904,7 +1906,7 @@ impl App {
 
     /// 模块是否开启（与「页面管理」里的页面开关一致）。
     pub fn module_on(&self,page:usize)->bool {
-        self.settings.visible_pages.get(page).copied().unwrap_or_else(||page-PAGE_NAMES.len()<self.status_page_count())
+        crate::edition::page_available(page) && self.settings.visible_pages.get(page).copied().unwrap_or_else(||page-PAGE_NAMES.len()<self.status_page_count())
     }
     /// 收信线程是否应运行：邮箱模块开启且打开了「新邮件提醒」。
     pub fn mail_active(&self)->bool {self.module_on(MAIL_PAGE) && self.settings.mail_enabled}
@@ -1916,6 +1918,7 @@ impl App {
     /// 合并后只保留模块开关：旧的内部开关关着时，迁移为模块关闭，内部开关恢复为开。
     /// 只剩这一个页面、模块关不掉时保持原样，不改变已有行为。
     pub fn migrate_merged_switches(&mut self){
+        if crate::edition::is_lite(){return;}
         let mut settings_changed=false;
         if !self.settings.mail_enabled {
             self.set_page_visible(MAIL_PAGE,false);
@@ -1929,6 +1932,7 @@ impl App {
     }
 
     pub(crate) fn set_page_visible(&mut self,page:usize,visible:bool) {
+        if !crate::edition::page_available(page) {return;}
         if !visible && self.settings.visible_pages.iter().filter(|enabled|**enabled).count()==1
             && self.settings.visible_pages[page] { return; }
         self.settings.visible_pages[page]=visible;
@@ -2000,7 +2004,7 @@ impl App {
         use model::OrderedPage;
         model::ordered_pages(&settings.page_order, &settings.plugin_page_order, status_pages.iter().map(|(id, _)| id.as_str()))
             .filter_map(move |page| match page {
-                OrderedPage::Builtin(page) => settings.visible_pages[page].then_some(page),
+                OrderedPage::Builtin(page) => (crate::edition::page_available(page) && settings.visible_pages[page]).then_some(page),
                 OrderedPage::Plugin(id) => status_pages.iter().position(|(source, _)| source == id)
                     .map(|index| PAGE_NAMES.len() + index),
             })
@@ -2424,6 +2428,8 @@ impl App {
     }
 
     pub fn frame(&mut self, ui: &mut egui::Ui, win: Rect, env: &Env) -> FrameOut {
+        #[cfg(feature="lite")]
+        crate::edition::apply_settings(&mut self.settings);
         let ctx = ui.ctx().clone();
         #[cfg(feature="sdk-js")]
         {
@@ -2443,7 +2449,9 @@ impl App {
         self.last_t = Some(env.t);
         self.t = env.t;
         self.fullscreen_hidden=env.fullscreen_hidden;
+        #[cfg(not(feature="lite"))]
         self.quota_tick();
+        #[cfg(not(feature="lite"))]
         self.weather_tick();
         self.current_hour=env.hour();
         self.system_idle=env.idle_seconds;
@@ -2484,11 +2492,11 @@ impl App {
         self.sync_device(env);
         self.update_mail_code_alerts(env);
         self.tick_alerts();
-        #[cfg(windows)]
+        #[cfg(all(windows,not(feature="lite")))]
         self.tick_plugin_notices(&ctx, env);
-        #[cfg(windows)]
+        #[cfg(all(windows,not(feature="lite")))]
         let plugin_notice_detail = self.plugin_notice_detail_open();
-        #[cfg(not(windows))]
+        #[cfg(any(not(windows),feature="lite"))]
         let plugin_notice_detail = false;
         let hud_active=self.notice.clone();
         if hud_active.as_ref().map(|a|&a.title)!=self.hud_notice.as_ref().map(|a|&a.title)||hud_active.is_none(){self.notice_details=false;}
@@ -2498,20 +2506,23 @@ impl App {
         let notice_target=if !self.notice.as_ref().is_some_and(|a|a.messenger().is_some()) && self.compact_notices()&&(self.notice.is_some()||self.notification_bell().is_some()) {44.0}else{0.0};
         self.notice_width.target=notice_target;
         if self.compact_notices(){self.notice_width.step(dt);}else{self.notice_width.snap(0.0);self.notice_details=false;}
+        #[cfg(not(feature="lite"))]
         self.update_media(env,&ctx);
         let bell=self.notification_bell().is_some()&&!self.compact_notices();
         self.resident_power=(env.battery,env.charging);
-        let mut layout=Layout::new(self.settings.show_battery&&env.battery.is_some(),self.quota_bar_indices().len(),self.media.is_music()&&!bell,self.pomo.running,bell,self.pet_enabled(),self.weather_pill().is_some());
+        let mut layout=Layout::new(self.settings.show_battery&&env.battery.is_some(),if crate::edition::is_lite(){0}else{self.quota_bar_indices().len()},self.media.is_music()&&!bell,self.pomo.running,bell,self.pet_enabled(),!crate::edition::is_lite()&&self.weather_pill().is_some());
         let performance_bar=self.performance_on_bar();
         let performance_requested=self.performance_bar_enabled() && self.settings.performance_bar==crate::performance::BarStyle::Custom;
         let performance_visible=!env.fullscreen_hidden && !env.screen_locked &&
             (if self.open {self.page==PERFORMANCE_PAGE} else {(performance_bar || performance_requested) && self.notice.is_none() && !self.island_lyrics_active()});
         let performance_detail=performance_visible && self.open && self.page==PERFORMANCE_PAGE;
         let resident_power=if performance_requested && performance_visible && !self.open { self.settings.performance_visible_metrics() & crate::performance::Metric::POWER_MASK } else {0};
+        #[cfg(not(feature="lite"))]
         self.performance.tick_requested(self.module_on(PERFORMANCE_PAGE),performance_visible,performance_detail,self.settings.performance_temperature,resident_power,&ctx);
         // 鼠标移开收起再移回来，接着看刚才的详情；切到别的页面才回到设置里的起始页。
         if self.page!=PERFORMANCE_PAGE {self.performance.view=None;}
         if self.performance_on_bar() {layout.add_performance(self.settings.performance_bar.width(self.live_performance_metrics(),&self.settings.performance_metric_order));}
+        #[cfg(not(feature="lite"))]
         for (position,extra) in self.quota_balance_layout(&ctx){layout.balance_tail(position,extra);}
         let resident_day=if self.settings.resident_date==model::ResidentDate::Off {None}else{
             chrono::NaiveDate::parse_from_str(&env.today,"%Y-%m-%d").ok()
@@ -2524,6 +2535,7 @@ impl App {
             if self.settings.clock_period!=0 {layout.widen_clock(40.0);}
             if self.settings.clock_seconds {layout.widen_clock(24.0);}
         }
+        #[cfg(not(feature="lite"))]
         if let Some(extra)=self.weather_pill_extra(&ctx){ layout.widen(bar::WEATHER,extra); }
         if resident_day.is_none() && !self.settings.show_clock {layout.hide_clock();}
         let wireless=self.wireless_resident();
@@ -2581,6 +2593,7 @@ impl App {
         if self.opts.fetch_lyrics {
             self.poll_lyrics();
         }
+        #[cfg(not(feature="lite"))]
         self.update_island_lyric_layout(&ctx);
 
         // 胶囊皮肤悬浮在屏幕顶边下方。
@@ -2597,8 +2610,8 @@ impl App {
         // ---------- 输入：拖放 ----------
         let (hovering_files, dropped) = ctx.input(|i| {
             (
-                !i.raw.hovered_files.is_empty(),
-                i.raw.dropped_files.iter().filter_map(|f| f.path.clone()).collect::<Vec<_>>(),
+                !crate::edition::is_lite() && !i.raw.hovered_files.is_empty(),
+                i.raw.dropped_files.iter().filter(|_|!crate::edition::is_lite()).filter_map(|f| f.path.clone()).collect::<Vec<_>>(),
             )
         });
         #[cfg(all(windows, feature="sdk-js"))]
@@ -2808,6 +2821,7 @@ impl App {
         let (offset,messenger_rect,notice_rect)=self.bar_parts(win,panel);
         let panel=panel.translate(offset);
         let cx=panel.center().x;
+        #[cfg(not(feature="lite"))]
         self.update_pet(env,cx,panel.top());
         let appear=self.messenger_appear();
         let outside_badge=messenger_rect.filter(|_|appear>0.02);
@@ -4641,10 +4655,14 @@ impl App {
         #[cfg(any(feature="sdk-js",feature="sdk-wasm"))]
         if page==4 && crate::sdk_spike::live_card(c){return;}
         match page {
+            #[cfg(not(feature="lite"))]
             0 => self.page_music(c, env, cmds),
+            #[cfg(not(feature="lite"))]
             1 => self.page_focus(c, header, env),
+            #[cfg(not(feature="lite"))]
             2 => self.page_water(c, header, env),
             3 => self.page_shelf(c, header, env, cmds),
+            #[cfg(not(feature="lite"))]
             4 => {self.page_todo(c, env, cmds);
                 #[cfg(feature="sdk-js")]
                 if self.plugins.card(c) {
@@ -4653,10 +4671,14 @@ impl App {
                 }
             }
             5 => self.page_mail(c, env, cmds),
+            #[cfg(not(feature="lite"))]
             6 => self.page_quota(c,&actions),
+            #[cfg(not(feature="lite"))]
             PERFORMANCE_PAGE => self.page_performance(c),
+            #[cfg(not(feature="lite"))]
             8 => self.page_weather(c,&actions,env,cmds),
             BLUETOOTH_PAGE => self.page_wireless(c,env),
+            #[cfg(not(feature="lite"))]
             CALENDAR_PAGE => self.page_calendar(c,header,env),
             _ => self.page_settings(c),
         }
@@ -4684,6 +4706,14 @@ impl App {
     // 每帧推进：番茄钟、饮水提醒、跨天
     // ---------------------------------------------------------------
     fn tick(&mut self, env: &Env, dt: f32, elapsed: f32) {
+        if crate::edition::is_lite() {
+            if self.toast.as_ref().is_some_and(|(_,at)|self.t-at>2.4){self.toast=None;}
+            if self.today!=env.today {self.today=env.today.clone();}
+            if self.clipboard.is_enabled()!=self.clipboard_active(){self.clipboard.set_enabled(self.clipboard_active());}
+            self.shelf_scroll.target=self.shelf_first as f32;
+            self.shelf_scroll.step(dt);
+            return;
+        }
         if self.toast.as_ref().is_some_and(|(_,at)|self.t-at>2.4){self.toast=None;}
         // 跳转后先用本地目标位置显示；播放器回报追上了、换歌了或超时就交还真实位置。
         let seek_done=self.music_seek_ui.as_ref().is_some_and(|(target,title)|{

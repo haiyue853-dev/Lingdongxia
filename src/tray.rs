@@ -200,6 +200,7 @@ fn popup_menu(state: State, autostart: AutostartState) -> windows::core::Result<
             }
         };
         append(check(autostart == AutostartState::On), CMD_START, PCWSTR(wide[0].as_ptr()));
+        #[cfg(not(feature="lite"))]
         append(check(state.pet), CMD_MASCOT, PCWSTR(wide[1].as_ptr()));
         append(check(state.minimal), CMD_MINIMAL, PCWSTR(wide[2].as_ptr()));
         append(MF_SEPARATOR, 0, PCWSTR::null());

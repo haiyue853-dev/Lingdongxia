@@ -985,6 +985,18 @@ impl Drop for Poller {
 }
 
 /// 后台线程：刷新正在播放；持有者销毁后停止，不在界面线程等待 COM 返回。
+#[cfg(feature = "lite")]
+pub fn spawn_poller(_state: Shared,_ctx:eframe::egui::Context)->Poller {
+    // 精简版保留界面共用的状态句柄，但不占用媒体名额，也不初始化 COM。
+    Poller {
+        enabled:Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        stop:Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        worker:None,
+        interval_ms:Arc::new(std::sync::atomic::AtomicU32::new(POLL_FAST.as_millis() as u32)),
+    }
+}
+
+#[cfg(not(feature = "lite"))]
 pub fn spawn_poller(state: Shared,ctx:eframe::egui::Context)->Poller {
     let enabled=Arc::new(std::sync::atomic::AtomicBool::new(true));
     let active=enabled.clone();
@@ -1063,6 +1075,21 @@ pub fn spawn_poller(state: Shared,ctx:eframe::egui::Context)->Poller {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "lite")]
+    #[test]
+    fn lite_poller_never_reserves_a_media_worker() {
+        let before=crate::resources::POLLER.active();
+        let state=shared();
+        let poller=spawn_poller(state.clone(),eframe::egui::Context::default());
+        assert!(poller.worker.is_none());
+        assert!(!poller.enabled.load(std::sync::atomic::Ordering::Relaxed));
+        poller.store(true,std::sync::atomic::Ordering::Relaxed);
+        poller.set_interval(POLL_FAST);
+        assert_eq!(crate::resources::POLLER.active(),before);
+        drop(poller);
+        assert_eq!(crate::resources::POLLER.active(),before);
+        assert!(state.lock().unwrap().title.is_empty());
+    }
     #[test]
     fn qqmusic_is_recognised_by_old_and_new_session_names(){
         for source in ["QQMusic.exe","qqmusic","Tencent.QQMusic"] {

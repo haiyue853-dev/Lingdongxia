@@ -690,9 +690,16 @@ pub(crate) fn page_shortcut_icon(c: &Card, page: usize, x: f32, y: f32, color: C
         }
         WATER_PAGE => droplet(&c, 0.0, 0.0, 11.0, color),
         SHELF_PAGE => {
-            outline(-5.2, -1.8, 10.4, 6.7);
-            outline(-6.0, -5.0, 12.0, 3.2);
-            line((-1.4, 0.5), (1.4, 0.5));
+            if crate::edition::is_lite() {
+                outline(-4.6, -4.2, 9.2, 10.0);
+                outline(-2.0, -5.7, 4.0, 2.7);
+                line((-2.5, 0.5), (2.5, 0.5));
+                line((-2.5, 3.0), (1.5, 3.0));
+            } else {
+                outline(-5.2, -1.8, 10.4, 6.7);
+                outline(-6.0, -5.0, 12.0, 3.2);
+                line((-1.4, 0.5), (1.4, 0.5));
+            }
         }
         TODO_PAGE => {
             outline(-4.4, -4.8, 8.8, 10.0);
