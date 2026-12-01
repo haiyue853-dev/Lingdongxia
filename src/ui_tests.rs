@@ -6883,6 +6883,35 @@ fn bottom_page_shortcuts_fit_the_performance_panel_with_all_pages_enabled() {
 }
 
 #[test]
+fn page_arrow_hover_keeps_the_native_crop_stable() {
+    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+    for page in [crate::app::SHELF_PAGE,crate::app::MAIL_PAGE,crate::app::BLUETOOTH_PAGE] {
+        let mut h=H::new();
+        h.app.settings.skin=crate::model::Skin::Classic;
+        h.app.settings.island_shape=crate::model::IslandShape::Notch;
+        h.app.settings.show_page_shortcuts=true;
+        h.app.show_page(page);
+        h.hover(H::local(200.0,60.0),3.0);
+        let crop=|h:&H| {
+            let painted=h.ctx.paint_bounds();
+            let tight=painted.expand(2.0/1.25).union(h.hit).intersect(h.region);
+            [tight.left().floor(),tight.top().floor(),tight.right().ceil(),tight.bottom().ceil()]
+        };
+        let before=crop(&h);
+        let arrows=["nav-l","nav-r"].map(|id|h.ctx.read_response(egui::Id::new(("card",true,id))).unwrap().interact_rect);
+        for arrow in arrows {
+            for point in [arrow.center(),arrow.left_center(),arrow.right_center(),H::local(200.0,60.0)] {
+                h.cursor=Some(point);
+                for _ in 0..35 {
+                    h.frame(vec![egui::Event::PointerMoved(point)]);
+                    assert_eq!(crop(&h),before,"第 {page} 页悬停箭头 {point:?} 时透明外框发生变化");
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn page_arrows_stay_at_same_position_across_pages_and_docks() {
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
     use crate::model::Dock;
