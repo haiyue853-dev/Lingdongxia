@@ -822,7 +822,7 @@ fn top_bar_settings_switch_modes_and_respect_the_master_switch(){
         h.app.settings.settings_theme=if dark{crate::settings_theme::SettingsTheme::Dark}else{crate::settings_theme::SettingsTheme::Light};
         let mut raster=crate::preview_raster::Raster::new(690,1800);
         for _ in 0..3{let _=draw(&mut h,vec![],&mut raster);}
-        for (on_top,label) in [(true,"岛仔置顶"),(false,"避开顶栏")] {
+        for (on_top,label) in [(true,"灵动匣置顶"),(false,"避开顶栏")] {
             let output=draw(&mut h,vec![],&mut raster);
             let position=output.shapes.iter().find_map(|s|match &s.shape{egui::Shape::Text(t)if t.galley.text()==label=>{
                 assert!(s.clip_rect.contains_rect(t.visual_bounding_rect()),"显示方式按钮不能裁切");Some(t.visual_bounding_rect().center())
@@ -838,7 +838,7 @@ fn top_bar_settings_switch_modes_and_respect_the_master_switch(){
         }
         h.app.settings.avoid_top_bar=false;
         let output=draw(&mut h,vec![],&mut raster);
-        assert!(!output.shapes.iter().any(|s|matches!(&s.shape,egui::Shape::Text(t)if t.galley.text()=="岛仔置顶")),"关闭适配后收起显示方式选项");
+        assert!(!output.shapes.iter().any(|s|matches!(&s.shape,egui::Shape::Text(t)if t.galley.text()=="灵动匣置顶")),"关闭适配后收起显示方式选项");
     }
 }
 

@@ -62,10 +62,10 @@ impl Package {
     pub(crate) fn parse(raw: &[u8]) -> Result<Self, &'static str> {
         let manifest: Manifest = serde_json::from_slice(raw).map_err(|_| "兼容包格式无效")?;
         if manifest.id != PACKAGE_ID {
-            return Err("此文件不是岛仔无线设备兼容包");
+            return Err("此文件不是灵动匣无线设备兼容包");
         }
         if !matches!(manifest.api_version, 1 | 2) {
-            return Err("当前岛仔版本不支持此兼容包接口");
+            return Err("当前灵动匣版本不支持此兼容包接口");
         }
         if manifest.api_version == 1
             && manifest

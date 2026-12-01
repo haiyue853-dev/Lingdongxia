@@ -66,7 +66,7 @@ pub struct State {
 
 /// 菜单顺序由项 ID 确定，显示文案跟随界面语言。
 fn labels() -> [&'static str; 6] {
-    [crate::tr!("开机启动", "Launch at startup"), crate::tr!("吉祥物", "Mascot"), crate::tr!("极简刘海", "Minimal notch"), crate::tr!("关于岛仔", "About Daozai"), crate::tr!("退出", "Quit"), crate::tr!("设置…", "Settings…")]
+    [crate::tr!("开机启动", "Launch at startup"), crate::tr!("吉祥物", "Mascot"), crate::tr!("极简刘海", "Minimal notch"), crate::tr!("关于灵动匣", "About Lingdong Xia"), crate::tr!("退出", "Quit"), crate::tr!("设置…", "Settings…")]
 }
 
 struct Ctx {
@@ -159,7 +159,7 @@ fn add_icon(hwnd: HWND, hicon: HICON) -> bool {
         hIcon: hicon,
         ..Default::default()
     };
-    fill_tip(&mut nid.szTip, "岛仔");
+    fill_tip(&mut nid.szTip, "灵动匣");
     unsafe {
         if !Shell_NotifyIconW(NIM_ADD, &nid).as_bool() {
             // explorer 里已有同名残留时，用 MODIFY 顶掉
@@ -233,11 +233,11 @@ fn menu_items(menu: HMENU) -> Vec<(String, bool, bool)> {
 
 fn about() {
     let text = wide(&crate::tr!(
-        "岛仔 {version}\n\nWindows 桌面灵动岛小助手\n退出请右键托盘图标，选择「退出」。",
-        "Daozai {version}\n\nA desktop island for Windows.\nTo quit, right-click the tray icon and select Quit.";
+        "灵动匣 {version}\n\nWindows 桌面灵动岛小助手\n退出请右键托盘图标，选择「退出」。",
+        "Lingdong Xia {version}\n\nA desktop island for Windows.\nTo quit, right-click the tray icon and select Quit.";
         version=env!("CARGO_PKG_VERSION")
     ));
-    let title = wide(crate::tr!("关于岛仔", "About Daozai"));
+    let title = wide(crate::tr!("关于灵动匣", "About Lingdong Xia"));
     unsafe {
         MessageBoxW(
             None,
@@ -417,7 +417,7 @@ impl Tray {
                 let hwnd = match CreateWindowExW(
                     WS_EX_TOOLWINDOW,
                     class,
-                    w!("岛仔托盘"),
+                    w!("灵动匣托盘"),
                     WS_POPUP,
                     0,
                     0,
@@ -731,7 +731,7 @@ mod tests {
             assert_eq!(items.len(), 7, "6 项 + 1 分隔线");
             assert!(items[3].2, "第 4 项是分隔线");
             let texts: Vec<_> = items.iter().filter(|i| !i.2).map(|i| i.0.as_str()).collect();
-            assert_eq!(texts, ["开机启动", "吉祥物", "极简刘海", "设置…", "关于岛仔", "退出"]);
+            assert_eq!(texts, ["开机启动", "吉祥物", "极简刘海", "设置…", "关于灵动匣", "退出"]);
             assert_eq!([items[0].1, items[1].1, items[2].1], want, "勾选态应与状态一致");
             unsafe {
                 let _ = DestroyMenu(menu);
@@ -745,11 +745,11 @@ mod tests {
 
     #[test]
     fn labels_follow_the_interface_language() {
-        assert_eq!(labels(), ["开机启动", "吉祥物", "极简刘海", "关于岛仔", "退出", "设置…"]);
+        assert_eq!(labels(), ["开机启动", "吉祥物", "极简刘海", "关于灵动匣", "退出", "设置…"]);
         crate::locale::set(crate::locale::Language::English);
         let english = labels();
         crate::locale::set(crate::locale::Language::Chinese);
-        assert_eq!(english, ["Launch at startup", "Mascot", "Minimal notch", "About Daozai", "Quit", "Settings…"]);
+        assert_eq!(english, ["Launch at startup", "Mascot", "Minimal notch", "About Lingdong Xia", "Quit", "Settings…"]);
     }
 
     #[test]
@@ -784,7 +784,7 @@ fn request_existing_window(hwnd:HWND,calendar:bool)->bool {unsafe{
 
 pub fn activate_existing(calendar:bool)->bool {unsafe{
     let Ok(tray)=FindWindowW(w!("DaozaiTray"),PCWSTR::null()) else{return false;};
-    let Ok(window)=FindWindowW(PCWSTR::null(),w!("岛仔")) else{return false;};
+    let Ok(window)=FindWindowW(PCWSTR::null(),w!("灵动匣")) else{return false;};
     let(mut tray_pid,mut window_pid)=(0,0);
     GetWindowThreadProcessId(tray,Some(&mut tray_pid));
     GetWindowThreadProcessId(window,Some(&mut window_pid));

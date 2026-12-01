@@ -62,7 +62,7 @@ fn select_display_adapter(adapters:&[eframe::wgpu::Adapter],surface:Option<&efra
             discrete:kind==eframe::wgpu::DeviceType::DiscreteGpu,
         }
     }).collect();
-    let index=pick_adapter(&fits,prefer_high).ok_or_else(||"没有能显示到岛仔窗口的 DX12 显卡".to_string())?;
+    let index=pick_adapter(&fits,prefer_high).ok_or_else(||"没有能显示到灵动匣窗口的 DX12 显卡".to_string())?;
     Ok(usable[index].clone())
 }
 
