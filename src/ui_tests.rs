@@ -3046,86 +3046,6 @@ fn collapsing_clock_stays_inside_the_current_island() {
 }
 
 #[test]
-fn hover_collapse_starts_gently_and_spreads_motion_across_frames() {
-    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
-    for hz in [60.0,200.0] {
-        let mut h=H::new();
-        h.app.settings.minimal=false;
-        h.app.settings.browser_minimal=false;
-        h.hover(Pos2::new(WIN_W/2.0,12.0),1.2);
-        h.cursor=None;
-        while h.app.open {h.t+=1.0/hz-1.0/60.0;h.frame(vec![]);}
-        let mut age=0.0;
-        let mut previous=1.0_f32;
-        while age<0.5 {
-            let p=h.app.progress().clamp(0.0,1.0);
-            assert!((previous-p).abs()<=5.0/hz as f32,
-                "{hz} Hz 收起 {age:.3}s：单帧进度 {previous:.3} → {p:.3} 过急");
-            if age<=0.08 {assert!(p>0.88,"收起最初 80ms 不应突然缩掉大段岛体，进度 {p}");}
-            previous=p;
-            h.t+=1.0/hz-1.0/60.0;h.frame(vec![]);age+=1.0/hz;
-        }
-        assert!(h.app.progress().abs()<0.002,"收起不能留下拖尾");
-    }
-}
-
-#[test]
-fn returning_pointer_interrupts_the_smooth_collapse_without_a_size_jump() {
-    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
-    for hz in [60.0,200.0] {
-        let mut h=H::new();
-        h.app.settings.minimal=false;h.app.settings.browser_minimal=false;
-        let inside=Pos2::new(WIN_W/2.0,12.0);
-        h.hover(inside,1.2);h.cursor=None;
-        while h.app.open {h.t+=1.0/hz-1.0/60.0;h.frame(vec![]);}
-        for _ in 0..(hz*0.08) as usize {h.t+=1.0/hz-1.0/60.0;h.frame(vec![]);}
-        h.cursor=Some(inside);
-        let mut width=h.app.current_width();
-        for _ in 0..hz as usize {
-            h.t+=1.0/hz-1.0/60.0;h.frame(vec![egui::Event::PointerMoved(inside)]);
-            let next=h.app.current_width();
-            assert!((next-width).abs()<4000.0/hz as f32,"移回鼠标不能直接跳到起始或结束尺寸");
-            width=next;
-        }
-        assert!(h.app.open && h.app.progress()>0.98,"收起中途移回应顺畅回到展开状态");
-    }
-}
-
-#[test]
-fn closing_clock_returns_no_faster_than_it_expands() {
-    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
-    for hz in [60.0,200.0] {
-        let mut h=H::new();
-        h.app.settings.browser_minimal=false;
-        h.app.settings.show_clock=true;
-        for _ in 0..60 {h.frame(vec![]);}
-        let mut peaks=Vec::new();
-        for cursor in [Some(Pos2::new(WIN_W/2.0,12.0)),None] {
-            h.cursor=cursor;
-            let mut previous:Option<Rect>=None;
-            let mut peak=[0.0_f32;2];
-            for _ in 0..hz as usize {
-                h.t+=1.0/hz-1.0/60.0;
-                h.frame(cursor.map(egui::Event::PointerMoved).into_iter().collect());
-                let bounds=h.shapes.iter().find_map(|s|match &s.shape {
-                    egui::Shape::Text(text) if text.galley.text()=="09:41"=>Some(text.visual_bounding_rect()),_=>None,
-                }).unwrap();
-                if let Some(old)=previous {
-                    peak[0]=peak[0].max((bounds.center().x-old.center().x).abs()*hz as f32);
-                    peak[1]=peak[1].max((bounds.height()-old.height()).abs()*hz as f32);
-                }
-                previous=Some(bounds);
-            }
-            peaks.push(peak);
-        }
-        for (i,label) in ["位置","字号"].into_iter().enumerate() {
-            assert!(peaks[1][i]<=peaks[0][i]*1.05,
-                "{hz} Hz：收起时数字{label}峰值速度 {} 超过已平滑的展开 {}",peaks[1][i],peaks[0][i]);
-        }
-    }
-}
-
-#[test]
 fn clock_motion_does_not_accelerate_past_the_island_morph() {
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
     for hz in [60.0,200.0] {
@@ -3229,7 +3149,7 @@ fn minimal_hover_requires_continuous_deliberate_contact() {
     h.hover(inside,0.7);
     assert!(h.app.open,"在刘海内持续停留仍应展开");
     h.click(H::local(398.0,68.0));
-    assert_eq!(h.app.page,if crate::edition::is_lite(){crate::app::MAIL_PAGE}else{1},"展开后应能正常操作面板");
+    assert_eq!(h.app.page,1,"展开后应能正常操作面板");
 }
 
 #[test]

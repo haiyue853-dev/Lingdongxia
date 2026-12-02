@@ -107,7 +107,7 @@ const SWELL: (f32, f32) = (1.075, 1.13);
 // 展开：欠阻尼，末段约 5% 过冲后回落；高度略软于宽度，像「垂落」下来。
 const OPEN_W: (f32, f32) = (330.0, 0.70);
 const OPEN_H: (f32, f32) = (290.0, 0.74);
-// 非悬停收起及常驻条尺寸变化使用临界阻尼；悬停收起由 HoverClose 控制。
+// 收起：临界阻尼，约 0.18 s 干净收回，无回弹。
 const CLOSE: (f32, f32) = (620.0, 1.0);
 const SWELL_K: (f32, f32) = (420.0, 0.8);
 const PAGE_SLIDE: f32 = 32.0;
@@ -762,32 +762,6 @@ impl CalendarState {
 
 }
 
-/// 悬停收起共用一条时间曲线，避免弹簧把位置和字号变化集中到起初几帧。
-struct HoverClose {
-    start: Vec2,
-    velocity: Vec2,
-    target: Vec2,
-    age: f32,
-}
-
-impl HoverClose {
-    const DURATION: f32 = 0.42;
-
-    fn step(&mut self, dt: f32) -> (Vec2, Vec2, bool) {
-        self.age += dt;
-        let u = (self.age / Self::DURATION).clamp(0.0, 1.0);
-        let rest = 1.0-u;
-        // 五次曲线两端速度、加速度归零；中途从展开转向时保留原有速度。
-        let blend = u*u*u*(10.0+u*(-15.0+6.0*u));
-        let carry = u*rest*rest*rest*(1.0+3.0*u);
-        let speed = 30.0*u*u*rest*rest/Self::DURATION;
-        let carry_speed = rest*rest*(1.0+2.0*u-15.0*u*u);
-        let delta = self.target-self.start;
-        (self.start+delta*blend+self.velocity*(Self::DURATION*carry),
-            delta*speed+self.velocity*carry_speed, u>=1.0)
-    }
-}
-
 struct PositionDrag {
     original_display:String,
     original_monitor:Option<String>,
@@ -889,7 +863,6 @@ pub struct App {
     pub(crate) hold_slot: f32,
     hover_since: Option<f64>,
     leave_since: Option<f64>,
-    hover_close: Option<HoverClose>,
     /// 本次展开前的悬停范围，以画布中心为原点。
     hover_open_area: Option<Rect>,
     /// 前台切换导致的强制收起：光标离开前不再自动展开。
@@ -1167,7 +1140,6 @@ impl App {
             open: false,
             hover_since: None,
             leave_since: None,
-            hover_close: None,
             hover_open_area: None,
             hover_lock: false,
             hold_open: false,
@@ -3920,7 +3892,7 @@ impl App {
         self.drag_lift.vel=self.drag_lift.vel.max(4.0);
     }
 
-    /// 悬停状态机：意图缓冲 → 弹簧展开 → 离开延迟 → 平滑定时收起；全程可打断。
+    /// 悬停状态机：意图缓冲 → 弹簧展开 → 离开延迟 → 临界阻尼收起；全程可打断。
     fn morph(&mut self, want: bool, inside: bool, t: f64, dt: f32) {
         let (bw, bh) = self.base_size();
         if self.position_drag.is_some() {
@@ -3963,11 +3935,6 @@ impl App {
             if self.open {
                 let since = *self.leave_since.get_or_insert(t);
                 if t - since >= LEAVE_DELAY {
-                    self.hover_close=Some(HoverClose {
-                        start: Vec2::new(self.w.pos,self.h.pos),
-                        velocity: Vec2::new(self.w.vel,self.h.vel),
-                        target: Vec2::new(bw,bh), age: 0.0,
-                    });
                     self.open = false;
                     self.music_volume_open=false;
                     self.leave_since = None;
@@ -3992,19 +3959,6 @@ impl App {
         let (prev_w,prev_h)=(self.w.pos,self.h.pos);
         self.w.step(dt);
         self.h.step(dt);
-        if let Some(close)=self.hover_close.as_mut() {
-            if self.open || self.position_drag.is_some() || (close.target-Vec2::new(bw,bh)).length()>0.5 {
-                self.hover_close=None;
-            } else {
-                let (position,velocity,done)=close.step(dt);
-                self.w.pos=position.x;self.h.pos=position.y;
-                self.w.vel=velocity.x;self.h.vel=velocity.y;
-                if done {
-                    self.w.snap(bw);self.h.snap(bh);
-                    self.hover_close=None;
-                }
-            }
-        }
         // 常驻条比展开面板还宽时（比如开了综合监测），展开是「由宽变窄」。宽高各走各的弹簧会出现又宽又高的空黑框。
         // 这时宽度不再单独弹，直接跟着高度的进度走：同一个动作里一边往下长一边收窄，收起时反过来，和短岛一样一气呵成。
         if !self.side() && self.position_drag.is_none() && bw > PW + 1.0 {
