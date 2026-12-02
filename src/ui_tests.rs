@@ -4501,23 +4501,32 @@ fn wireless_receiver_details_fade_in_and_back_without_an_instant_swap() {
     h.hover(H::local(210.0,90.0),1.8);
     let tile=h.ctx.read_response(egui::Id::new(("card",true,("wireless-device",&keyboard_id)))).unwrap().rect.center();
     h.click(tile);
+    let has_zoom_frame=|h:&H|h.shapes.iter().any(|s|match &s.shape {
+        egui::Shape::Path(path) if path.closed && path.points.len()==96=>{
+            let radius=Rect::from_points(&path.points).width()/2.0;
+            radius>29.0 && radius<46.0
+        },_=>false,
+    });
     let detail_alpha=|h:&H|h.shapes.iter().find_map(|s|match &s.shape {
         egui::Shape::Text(text) if text.galley.text()=="键盘接收器"
             && text.galley.job.sections.iter().any(|s|s.format.font_id.size>=14.0)=>Some(text.opacity_factor*text.fallback_color.a() as f32/255.0),
         _=>None,
     }).unwrap_or(0.0);
-    let mut entering=false;
+    let mut entering=false;let mut zooming_in=false;
     for _ in 0..24 {
         h.frame(vec![]);let a=detail_alpha(&h);
+        zooming_in|=has_zoom_frame(&h);
         if a>0.01 && a<0.99 {entering=true;assert!(h.interactive_transition,"详情过渡应持续交付交互帧");}
     }
     assert!(entering,"进入详情需要有中间透明度帧，不能直接换成详情");
+    assert!(zooming_in,"选中的设备环需要经过中间尺寸，不能只切换透明度");
     assert!(detail_alpha(&h)>0.99);
     let back=h.ctx.read_response(egui::Id::new(("card",true,"wireless-back"))).unwrap().rect.center();
     h.click(back);
-    let mut leaving=false;
-    for _ in 0..24 {h.frame(vec![]);let a=detail_alpha(&h);if a>0.01&&a<0.99 {leaving=true;}}
+    let mut leaving=false;let mut zooming_out=false;
+    for _ in 0..24 {h.frame(vec![]);let a=detail_alpha(&h);if a>0.01&&a<0.99 {leaving=true;}zooming_out|=has_zoom_frame(&h);}
     assert!(leaving,"返回列表也需要反向过渡");
+    assert!(zooming_out,"返回列表时设备环需要连续缩回原来的尺寸");
     assert_eq!(detail_alpha(&h),0.0);
     assert!(!h.interactive_transition,"过渡结束后停止持续交互刷新");
 }
