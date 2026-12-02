@@ -2589,7 +2589,10 @@ impl App {
             else if self.island_lyrics_active() {layout.x[bar::PET]=Some(60.0-self.lyric_bar_width()/2.0);}
         }
         let centered=!self.island_lyrics_active() && (self.notice.is_none() || self.open);
-        self.resident.step(layout,dt,ctx.style().animation_time>0.0&&bar::animations_enabled(),centered);
+        let clock_centered=crate::edition::is_lite() && centered && !self.side() && layout.x[bar::CLOCK].is_some();
+        if clock_centered {layout.center_clock();}
+        // 已按时间对齐时，不再按整组内容的边界二次居中。
+        self.resident.step(layout,dt,ctx.style().animation_time>0.0&&bar::animations_enabled(),centered&&!clock_centered);
         if self.opts.fetch_lyrics {
             self.poll_lyrics();
         }
