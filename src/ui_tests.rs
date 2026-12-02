@@ -4490,6 +4490,39 @@ fn wireless_module_hides_resident_shortcuts_and_exits_detail() {
 }
 
 #[test]
+fn wireless_receiver_details_fade_in_and_back_without_an_instant_swap() {
+    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+    let mut h=H::new();
+    let mut keyboard=crate::bt::native_receiver_fixture("VID_3554&PID_FA09",59);
+    keyboard.name="键盘接收器".into();let keyboard_id=keyboard.id.clone();
+    let mut mouse=crate::bt::native_receiver_fixture("VID_3554&PID_F503",30);
+    mouse.name="鼠标接收器".into();h.receivers=vec![keyboard,mouse];
+    h.app.show_page(crate::app::BLUETOOTH_PAGE);
+    h.hover(H::local(210.0,90.0),1.8);
+    let tile=h.ctx.read_response(egui::Id::new(("card",true,("wireless-device",&keyboard_id)))).unwrap().rect.center();
+    h.click(tile);
+    let detail_alpha=|h:&H|h.shapes.iter().find_map(|s|match &s.shape {
+        egui::Shape::Text(text) if text.galley.text()=="键盘接收器"
+            && text.galley.job.sections.iter().any(|s|s.format.font_id.size>=14.0)=>Some(text.opacity_factor*text.fallback_color.a() as f32/255.0),
+        _=>None,
+    }).unwrap_or(0.0);
+    let mut entering=false;
+    for _ in 0..24 {
+        h.frame(vec![]);let a=detail_alpha(&h);
+        if a>0.01 && a<0.99 {entering=true;assert!(h.interactive_transition,"详情过渡应持续交付交互帧");}
+    }
+    assert!(entering,"进入详情需要有中间透明度帧，不能直接换成详情");
+    assert!(detail_alpha(&h)>0.99);
+    let back=h.ctx.read_response(egui::Id::new(("card",true,"wireless-back"))).unwrap().rect.center();
+    h.click(back);
+    let mut leaving=false;
+    for _ in 0..24 {h.frame(vec![]);let a=detail_alpha(&h);if a>0.01&&a<0.99 {leaving=true;}}
+    assert!(leaving,"返回列表也需要反向过渡");
+    assert_eq!(detail_alpha(&h),0.0);
+    assert!(!h.interactive_transition,"过渡结束后停止持续交互刷新");
+}
+
+#[test]
 fn wireless_page_gear_opens_its_settings() {
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
     let mut h=H::new();
