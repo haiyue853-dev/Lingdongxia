@@ -3046,6 +3046,33 @@ fn collapsing_clock_stays_inside_the_current_island() {
 }
 
 #[test]
+fn collapsed_clock_remains_centered_with_wireless_receivers() {
+    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+    for count in [0,1,2] {
+        let mut h=H::new();
+        h.app.settings.minimal=false;h.app.settings.browser_minimal=false;
+        h.app.settings.show_clock=true;h.app.settings.show_bluetooth=true;
+        h.app.settings.visible_pages[crate::app::BLUETOOTH_PAGE]=true;
+        for (hardware,level) in [("VID_3554&PID_F503",30),("VID_3554&PID_FA09",59)].into_iter().take(count) {
+            h.receivers.push(crate::bt::native_receiver_fixture(hardware,level));
+        }
+        for _ in 0..90 {h.frame(vec![]);}
+        h.hover(Pos2::new(WIN_W/2.0,12.0),1.2);h.cursor=None;
+        for _ in 0..90 {
+            h.frame(vec![]);
+            if !h.app.open && h.app.progress()<0.003 {
+                let clock=h.shapes.iter().find_map(|shape|match &shape.shape {
+                    egui::Shape::Text(text) if text.galley.text()=="09:41"=>Some(text.visual_bounding_rect()),_=>None,
+                }).unwrap();
+                let body=h.app.island_rect(Rect::from_min_size(Pos2::ZERO,Vec2::new(WIN_W,WIN_H)),h.app.w.pos,h.app.h.pos);
+                assert!((clock.center().x-body.center().x).abs()<1.5,
+                    "{count} 台无线设备：收起时数字中心 {} 应与岛体中心 {} 对齐",clock.center().x,body.center().x);
+            }
+        }
+    }
+}
+
+#[test]
 fn clock_motion_does_not_accelerate_past_the_island_morph() {
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
     for hz in [60.0,200.0] {

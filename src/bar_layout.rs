@@ -135,6 +135,12 @@ impl Layout {
     pub fn append_bluetooth(&mut self,width:f32){
         self.append_slot(BLUETOOTH,width);
     }
+    /// 以时钟为中轴，并补足两侧空间，旁边的设备不会把时间挤离岛体中心。
+    pub(crate) fn center_clock(&mut self) {
+        let Some(center)=self.x[CLOCK] else {return;};
+        for x in self.x.iter_mut().flatten() {*x-=center;}
+        self.width+=2.0*center.abs();
+    }
     fn append_slot(&mut self,slot:usize,width:f32){
         let extra=width+12.0;for x in self.x.iter_mut().flatten(){*x-=extra/2.0;}
         self.width+=extra;self.widths[slot]=width;self.x[slot]=Some(self.width/2.0-16.0-width/2.0);
