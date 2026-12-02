@@ -189,7 +189,7 @@ fn locate_usb_node(instance: &str) -> Option<u32> {
     (result == CR_SUCCESS).then_some(node)
 }
 
-fn usb_product_name(instance: &str) -> Option<String> {
+pub(super) fn usb_product_name(instance: &str) -> Option<String> {
     let node = locate_usb_node(instance)?;
     let mut text = [0u16; 128];
     let mut size = std::mem::size_of_val(&text) as u32;
@@ -764,8 +764,17 @@ mod tests {
         assert_eq!(devices.len(),2,"系统已确认的两个无线接收器都应进入设备列表");
         assert_eq!(devices[0].name,"F99 MAX 2.4G 键盘接收器");
         assert_eq!(devices[1].name,"VGN 2.4G 鼠标接收器");
+        assert_eq!(devices[0].icon_kind(),DeviceKind::Keyboard);
+        assert_eq!(devices[1].icon_kind(),DeviceKind::Mouse);
+        let mut devices=devices;
+        let mut battery=usb_battery::Poller::new();
+        battery.poll(&mut devices,Instant::now(),|_|true);
+        assert_eq!(devices[0].icon_kind(),DeviceKind::Keyboard,"未读到电量不能清除已确认的键盘类型");
+        assert_eq!(devices[1].icon_kind(),DeviceKind::Mouse,"未读到电量不能清除已确认的鼠标类型");
         assert!(devices.iter().all(|device|device.kind==DeviceKind::Receiver24G && device.battery.is_none()),
             "没有电量协议时仍应显示设备，不能虚构电量");
+        battery.sync(&devices,None,Instant::now(),false);
+        assert_eq!(battery.target_ids().count(),2,"已核对协议的两台设备都应进入电量轮询");
     }
 
     #[test]
@@ -1090,5 +1099,20 @@ mod tests {
                 device.name, device.id, device.battery
             );
         }
+    }
+
+    #[test]
+    #[ignore = "按需验证本机 F99 MAX 与 VGN 接收器的接口和只读电量"]
+    fn receiver_live_f99_vgn_battery() {
+        let mut found=0;
+        for device in receiver_snapshot(None,present_usb_instances().unwrap()) {
+            let protocol=if device.id.contains("VID_3554&PID_F503") {super::super::compat::BatteryProtocol::CompX}
+                else if device.name=="F99 MAX 2.4G 键盘接收器" {super::super::compat::BatteryProtocol::AulaF99Max}
+                else {continue};
+            found+=1;
+            let value=super::super::usb_battery_protocols::read(&device.id,protocol);
+            println!("{} {:?}: battery={value:?}",device.name,device.icon_kind());
+        }
+        assert_eq!(found,2,"此本机测试需要两台接收器都已插入；休眠时读数可以为空");
     }
 }

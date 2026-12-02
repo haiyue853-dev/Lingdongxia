@@ -56,7 +56,7 @@ impl Drop for ReadSlot {
 fn native_icon_kind(protocol: BatteryProtocol, id: &str) -> Option<DeviceKind> {
     use BatteryProtocol::*;
     match protocol {
-        CompXKeyboard => Some(DeviceKind::Keyboard),
+        CompXKeyboard | AulaF99Max => Some(DeviceKind::Keyboard),
         Haute4ds => Some(DeviceKind::Gamepad),
         InphicIn10 | EndgameXm2we | MouseFeature83 | Vaxee4k | MchoseM7Ultra | MchoseA5ProMax => {
             Some(DeviceKind::Mouse)
@@ -140,6 +140,8 @@ impl Poller {
             let protocol = if hardware == "VID_054C&PID_0CE6" {
                 // 枚举已校验过该物理实例是 Haute 4DS，原装有线手柄不会进入此处。
                 Some(BatteryProtocol::Haute4ds)
+            } else if hardware=="VID_05AC&PID_024F" && device.name=="F99 MAX 2.4G 键盘接收器" {
+                Some(BatteryProtocol::AulaF99Max)
             } else {
                 builtin_receivers()
                     .battery_protocol(hardware)
