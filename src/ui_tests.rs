@@ -3046,6 +3046,40 @@ fn collapsing_clock_stays_inside_the_current_island() {
 }
 
 #[test]
+fn closing_clock_returns_no_faster_than_it_expands() {
+    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+    for hz in [60.0,200.0] {
+        let mut h=H::new();
+        h.app.settings.browser_minimal=false;
+        h.app.settings.show_clock=true;
+        for _ in 0..60 {h.frame(vec![]);}
+        let mut peaks=Vec::new();
+        for cursor in [Some(Pos2::new(WIN_W/2.0,12.0)),None] {
+            h.cursor=cursor;
+            let mut previous:Option<Rect>=None;
+            let mut peak=[0.0_f32;2];
+            for _ in 0..hz as usize {
+                h.t+=1.0/hz-1.0/60.0;
+                h.frame(cursor.map(egui::Event::PointerMoved).into_iter().collect());
+                let bounds=h.shapes.iter().find_map(|s|match &s.shape {
+                    egui::Shape::Text(text) if text.galley.text()=="09:41"=>Some(text.visual_bounding_rect()),_=>None,
+                }).unwrap();
+                if let Some(old)=previous {
+                    peak[0]=peak[0].max((bounds.center().x-old.center().x).abs()*hz as f32);
+                    peak[1]=peak[1].max((bounds.height()-old.height()).abs()*hz as f32);
+                }
+                previous=Some(bounds);
+            }
+            peaks.push(peak);
+        }
+        for (i,label) in ["位置","字号"].into_iter().enumerate() {
+            assert!(peaks[1][i]<=peaks[0][i]*1.05,
+                "{hz} Hz：收起时数字{label}峰值速度 {} 超过已平滑的展开 {}",peaks[1][i],peaks[0][i]);
+        }
+    }
+}
+
+#[test]
 fn clock_motion_does_not_accelerate_past_the_island_morph() {
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
     for hz in [60.0,200.0] {
