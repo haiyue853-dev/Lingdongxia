@@ -1052,6 +1052,7 @@ pub struct App {
     /// 返回列表时保留正在淡出的详情，不让内容直接被替换。
     pub(crate) wireless_detail_id: Option<String>,
     pub(crate) wireless_detail_mix: f32,
+    pub(crate) wireless_detail_origin: Option<crate::bluetooth_ui::WirelessZoomSource>,
     /// 展开电量页的时刻，用于入场动效；离开页面或收起后清空。
     pub(crate) wireless_enter_at: Option<f64>,
     pub(crate) wireless_fx: std::collections::HashMap<String,crate::bluetooth_ui::WirelessFx>,
@@ -1262,6 +1263,7 @@ impl App {
             bt_initialized: false,
             wireless_detail_id: None,
             wireless_detail_mix: 0.0,
+            wireless_detail_origin: None,
             mail: MailState { accounts: mail::load_accounts(), ..Default::default() },
             mail_lines_cache: Vec::new(),
             calendar: if crate::edition::is_lite(){Default::default()}else{CalendarState::load()},
@@ -1972,6 +1974,7 @@ impl App {
                     self.wireless_focus=None;
                     self.wireless_detail_id=None;
                     self.wireless_detail_mix=0.0;
+                    self.wireless_detail_origin=None;
                     self.wireless_offset=0;
                 }
                 _=>{}

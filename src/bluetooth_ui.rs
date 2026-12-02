@@ -89,6 +89,9 @@ fn bolt_scale(device:&Device,fx:Option<&WirelessFx>,t:f64,live:bool)->f32 {
 /// linked：已连接但没有电量可看（2.4G 接收器，或确认不报电量的设备），画蓝色连接环。
 struct RingSpec {r:f32,w:f32,icon:f32,live:bool,enter:f32,hover:bool,linked:bool}
 
+#[derive(Clone,Copy)]
+pub(crate) struct WirelessZoomSource {x:f32,y:f32,r:f32,w:f32,icon:f32,index:usize}
+
 /// 弧线从 12 点钟顺时针。展开时叠加：低电量呼吸、充电流光与弧端闪点、接电/充满波纹、充满扫光、跌档晃动。
 fn ring(c:&Card,cx:f32,cy:f32,spec:&RingSpec,device:&Device,fx:Option<&WirelessFx>,t:f64) {
     let rr=spec.r-spec.w/2.0;let chg=charging(device,fx);
@@ -160,7 +163,7 @@ fn ring(c:&Card,cx:f32,cy:f32,spec:&RingSpec,device:&Device,fx:Option<&WirelessF
     let dy=if chip {-spec.r*0.08} else {0.0};
     crate::extras::device_icon_tinted(c,device.icon_kind(),cx-spec.icon/2.0+dx,cy-spec.icon/2.0+dy,spec.icon,tint);
     if chip {
-        let k=if spec.r>35.0 {1.4} else {1.0};
+        let k=anim::lerp(1.0,1.4,anim::clamp01((spec.r-29.0)/21.0));
         let (w,h)=(28.0*k,14.0*k);let y=cy+spec.r-h/2.0+spec.r*0.08;
         c.fill(cx-w/2.0-2.0,y-h/2.0-2.0,w+4.0,h+4.0,h/2.0+2.0,Color32::BLACK);
         c.fill(cx-w/2.0,y-h/2.0,w,h,h/2.0,theme::LINK);
@@ -384,31 +387,48 @@ impl App {
         let animation=eframe::egui::Id::new("wireless-device-detail");
         // 只有一台时保留直接展示详情的版式。
         if devices.len()==1 {
-            self.wireless_detail_id=None;self.wireless_detail_mix=0.0;
+            self.wireless_detail_id=None;self.wireless_detail_mix=0.0;self.wireless_detail_origin=None;
             ctx.animate_bool_with_time(animation,false,0.0);
-            self.wireless_detail(c,&devices[0],false);return;
+            self.wireless_detail(c,&devices[0],false,true);return;
         }
         if self.wireless_focus.as_ref().is_some_and(|id|!devices.iter().any(|d|&d.id==id)) {self.wireless_focus=None;}
-        if let Some(id)=&self.wireless_focus {self.wireless_detail_id=Some(id.clone());}
-        if self.wireless_detail_id.as_ref().is_some_and(|id|!devices.iter().any(|d|&d.id==id)) {self.wireless_detail_id=None;}
+        if let Some(id)=&self.wireless_focus {
+            if self.wireless_detail_id.as_ref()!=Some(id) {self.wireless_detail_origin=None;}
+            self.wireless_detail_id=Some(id.clone());
+        }
+        if self.wireless_detail_id.as_ref().is_some_and(|id|!devices.iter().any(|d|&d.id==id)) {
+            self.wireless_detail_id=None;self.wireless_detail_origin=None;
+        }
         let focused=self.wireless_focus.is_some();
         let mix=if self.wireless_detail_id.is_some() {
-            ctx.animate_bool_with_time(animation,focused,0.22)
+            ctx.animate_bool_with_time(animation,focused,0.32)
         } else {ctx.animate_bool_with_time(animation,false,0.0);0.0};
         self.wireless_detail_mix=mix;
         if mix<1.0 {
-            let list=c.faded(1.0-mix);
+            let list=c.faded(1.0-anim::smoothstep(0.0,0.55,mix));
             let list=if focused{list.ghost()}else{list};
             self.wireless_overview(&list,env,&devices);
         }
         if mix>0.0 {
             if let Some(device)=self.wireless_detail_id.as_ref().and_then(|id|devices.iter().find(|d|&d.id==id)) {
-                let detail=c.faded(mix);
+                let detail=c.faded(anim::smoothstep(0.45,0.95,mix));
                 let detail=if focused{detail}else{detail.ghost()};
-                self.wireless_detail(&detail,device,true);
+                self.wireless_detail(&detail,device,true,self.wireless_detail_origin.is_none());
+                if let Some(from)=self.wireless_detail_origin {
+                    // 同一份圆环和图标沿原位到详情位置连续放大，返回时原路缩小。
+                    let k=anim::smoothstep(0.0,1.0,mix);
+                    let fx=self.wireless_fx.get(&device.id);
+                    let linked=self.wireless_linked(device)||device.airpods.as_ref().is_some_and(|parts|
+                        device.connected&&parts.headset.is_none()&&device.battery.is_none());
+                    let card=if device.connected {c.clone()}else{c.faded(anim::lerp(0.4,1.0,k))};
+                    ring(&card,anim::lerp(from.x,112.0,k),anim::lerp(from.y,100.0,k),&RingSpec{
+                        r:anim::lerp(from.r,50.0,k),w:anim::lerp(from.w,6.0,k),icon:anim::lerp(from.icon,38.0,k),
+                        live:true,enter:self.wireless_enter(from.index),hover:false,linked,
+                    },device,fx,self.t);
+                }
             }
         }
-        if mix==0.0 && self.wireless_focus.is_none() {self.wireless_detail_id=None;}
+        if mix==0.0 && self.wireless_focus.is_none() {self.wireless_detail_id=None;self.wireless_detail_origin=None;}
     }
 
     fn wireless_overview(&mut self,c:&Card,env:&Env,devices:&[Device]) {
@@ -439,13 +459,19 @@ impl App {
             let hover=hit.hovered();
             let enter=self.wireless_enter(index);let fx=self.wireless_fx.get(&device.id).cloned();
             let cc=if device.connected {c.clone()} else {c.faded(0.4)};
-            ring(&cc,cx,ring_y,&RingSpec{r,w,icon,live:true,enter,hover,linked},device,fx.as_ref(),self.t);
+            let shared=self.wireless_detail_mix>0.0 && self.wireless_detail_origin.is_some()
+                && self.wireless_detail_id.as_ref()==Some(&device.id);
+            if !shared {ring(&cc,cx,ring_y,&RingSpec{r,w,icon,live:true,enter,hover,linked},device,fx.as_ref(),self.t);}
             let rise=(1.0-anim::ease_out_cubic(anim::clamp01((enter-0.25)/0.55)))*6.0;
             let tc=cc.faded(anim::clamp01((enter-0.25)/0.55));
             reading(&tc,cx,pct_y+rise,pct,device,fx.as_ref(),self.t,true,enter,true,linked);
             let label=tc.fit(&device.name,name,W::Regular,col_w-2.0);
             tc.centered_text(cx,name_y+rise,&label,name,W::Regular,if hover{theme::WHITE}else{theme::DIM},H::Center);
-            if hit.clicked() {self.wireless_focus=Some(device.id.clone());c.ui.ctx().request_repaint();}
+            if hit.clicked() {
+                self.wireless_focus=Some(device.id.clone());self.wireless_detail_id=Some(device.id.clone());
+                self.wireless_detail_origin=Some(WirelessZoomSource{x:cx,y:ring_y,r,w,icon,index});
+                c.ui.ctx().request_repaint();
+            }
         }
         if pages>1 {
             c.text(322.0,178.0,&format!("{} / {pages}",self.wireless_offset+1),9.5,W::Regular,theme::GRAY,H::Center);
@@ -456,7 +482,7 @@ impl App {
         }
     }
     /// 详情：环、名称、读数与总览同一顺序，只是放大。有返回入口时标题前带“‹”。
-    fn wireless_detail(&mut self,c:&Card,device:&Device,back:bool) {
+    fn wireless_detail(&mut self,c:&Card,device:&Device,back:bool,draw_ring:bool) {
         if back {
             // 标题由页头稳定绘制，这里只淡入返回箭头，避免两套标题交替闪烁。
             c.text(4.0,25.0,"‹",crate::theme::size::TITLE,W::Bold,theme::WHITE,H::Left);
@@ -469,7 +495,7 @@ impl App {
         let fx=self.wireless_fx.get(&device.id).cloned();let enter=self.wireless_enter(0);
         let parts=device.airpods.as_ref().filter(|parts|device.connected&&parts.headset.is_none());
         let linked=self.wireless_linked(device)||(parts.is_some()&&device.battery.is_none());
-        ring(c,112.0,100.0,&RingSpec{r:50.0,w:6.0,icon:38.0,live:true,enter,hover:false,linked},device,fx.as_ref(),self.t);
+        if draw_ring {ring(c,112.0,100.0,&RingSpec{r:50.0,w:6.0,icon:38.0,live:true,enter,hover:false,linked},device,fx.as_ref(),self.t);}
         let x=190.0;
         c.centered_text(x,66.0,&c.fit(&device.name,15.0,W::Bold,190.0),15.0,W::Bold,theme::WHITE,H::Left);
         if device.kind==DeviceKind::Receiver24G&&device.reading.is_none() {
