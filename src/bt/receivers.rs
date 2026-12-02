@@ -73,6 +73,8 @@ fn receiver_snapshot_with_product(
                     SONIX_024F_RECEIVER
                 } else if product.eq_ignore_ascii_case("2.4G Wireless Receiver") {
                     "2.4G 键盘接收器"
+                } else if product.eq_ignore_ascii_case("F99 MAX Dongle") {
+                    "F99 MAX 2.4G 键盘接收器"
                 } else {
                     return None;
                 }
@@ -749,6 +751,21 @@ mod tests {
 
         assert!(changed_arrivals([second].into_iter(), &mut known, |_| Some(10)).is_empty());
         assert!(!known.contains_key(first));
+    }
+
+    #[test]
+    fn f99_max_and_vgn_f503_receivers_are_listed_without_battery() {
+        let devices=receiver_snapshot_with_product(None,[
+            r"USB\VID_05AC&PID_024F\KEYBOARD",
+            r"USB\VID_3554&PID_F503\MOUSE",
+        ],|instance|Some(if instance.contains("VID_05AC") {
+            "F99 MAX Dongle".into()
+        } else {"VGN Mouse 2.4G Receiver".into()}));
+        assert_eq!(devices.len(),2,"系统已确认的两个无线接收器都应进入设备列表");
+        assert_eq!(devices[0].name,"F99 MAX 2.4G 键盘接收器");
+        assert_eq!(devices[1].name,"VGN 2.4G 鼠标接收器");
+        assert!(devices.iter().all(|device|device.kind==DeviceKind::Receiver24G && device.battery.is_none()),
+            "没有电量协议时仍应显示设备，不能虚构电量");
     }
 
     #[test]
