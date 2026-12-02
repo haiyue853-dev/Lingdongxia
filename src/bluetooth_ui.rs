@@ -380,15 +380,38 @@ impl App {
     pub(crate) fn page_wireless(&mut self,c:&Card,env:&Env) {
         if self.wireless_enter_at.is_none() {self.wireless_enter_at=Some(self.t);}
         let devices=self.wireless_devices.clone();
-        // 只有一台时直接用详情版式，不让一个小环孤零零地待在中间。
-        if devices.len()==1 {self.wireless_detail(c,&devices[0],false);return;}
-        if let Some(id)=self.wireless_focus.clone() {
-            if let Some(device)=devices.iter().find(|d|d.id==id) {
-                self.wireless_detail(c,device,true);
-                return;
-            }
-            self.wireless_focus=None;
+        let ctx=c.ui.ctx();
+        let animation=eframe::egui::Id::new("wireless-device-detail");
+        // 只有一台时保留直接展示详情的版式。
+        if devices.len()==1 {
+            self.wireless_detail_id=None;self.wireless_detail_mix=0.0;
+            ctx.animate_bool_with_time(animation,false,0.0);
+            self.wireless_detail(c,&devices[0],false);return;
         }
+        if self.wireless_focus.as_ref().is_some_and(|id|!devices.iter().any(|d|&d.id==id)) {self.wireless_focus=None;}
+        if let Some(id)=&self.wireless_focus {self.wireless_detail_id=Some(id.clone());}
+        if self.wireless_detail_id.as_ref().is_some_and(|id|!devices.iter().any(|d|&d.id==id)) {self.wireless_detail_id=None;}
+        let focused=self.wireless_focus.is_some();
+        let mix=if self.wireless_detail_id.is_some() {
+            ctx.animate_bool_with_time(animation,focused,0.22)
+        } else {ctx.animate_bool_with_time(animation,false,0.0);0.0};
+        self.wireless_detail_mix=mix;
+        if mix<1.0 {
+            let list=c.faded(1.0-mix);
+            let list=if focused{list.ghost()}else{list};
+            self.wireless_overview(&list,env,&devices);
+        }
+        if mix>0.0 {
+            if let Some(device)=self.wireless_detail_id.as_ref().and_then(|id|devices.iter().find(|d|&d.id==id)) {
+                let detail=c.faded(mix);
+                let detail=if focused{detail}else{detail.ghost()};
+                self.wireless_detail(&detail,device,true);
+            }
+        }
+        if mix==0.0 && self.wireless_focus.is_none() {self.wireless_detail_id=None;}
+    }
+
+    fn wireless_overview(&mut self,c:&Card,env:&Env,devices:&[Device]) {
         if devices.is_empty(){
             crate::extras::device_icon(c,DeviceKind::Other,191.5,51.0,36.0);
             c.text(209.5,112.0,if env.bt_ready{crate::tr!("还没有连接的设备", "No connected devices")}else{crate::tr!("正在读取无线设备", "Reading wireless devices")},13.0,W::Semibold,theme::WHITE,H::Center);
@@ -422,7 +445,7 @@ impl App {
             reading(&tc,cx,pct_y+rise,pct,device,fx.as_ref(),self.t,true,enter,true,linked);
             let label=tc.fit(&device.name,name,W::Regular,col_w-2.0);
             tc.centered_text(cx,name_y+rise,&label,name,W::Regular,if hover{theme::WHITE}else{theme::DIM},H::Center);
-            if hit.clicked() {self.wireless_focus=Some(device.id.clone());}
+            if hit.clicked() {self.wireless_focus=Some(device.id.clone());c.ui.ctx().request_repaint();}
         }
         if pages>1 {
             c.text(322.0,178.0,&format!("{} / {pages}",self.wireless_offset+1),9.5,W::Regular,theme::GRAY,H::Center);
@@ -435,12 +458,13 @@ impl App {
     /// 详情：环、名称、读数与总览同一顺序，只是放大。有返回入口时标题前带“‹”。
     fn wireless_detail(&mut self,c:&Card,device:&Device,back:bool) {
         if back {
-            let wa=c.text(15.0,25.0,crate::tr!("‹ 无线", "‹ Wireless"),crate::theme::size::TITLE,W::Bold,theme::WHITE,H::Left);
-            c.text(15.0+wa+1.5,25.0,crate::tr!("设备", "Device"),crate::theme::size::TITLE,W::Bold,theme::CYAN,H::Left);
-            let title_back=c.hit(6.0,4.0,wa+46.0,30.0,"wireless-back");
+            // 标题由页头稳定绘制，这里只淡入返回箭头，避免两套标题交替闪烁。
+            c.text(4.0,25.0,"‹",crate::theme::size::TITLE,W::Bold,theme::WHITE,H::Left);
+            let wa=c.text_w(crate::tr!("无线", "Wireless"),crate::theme::size::TITLE,W::Bold);
+            let title_back=c.hit(2.0,4.0,wa+46.0,30.0,"wireless-back");
             let detail_back=c.hit(36.0,46.0,346.0,100.0,"wireless-detail-back")
                 .on_hover_cursor(eframe::egui::CursorIcon::PointingHand);
-            if title_back.clicked()||detail_back.clicked(){self.wireless_focus=None;}
+            if title_back.clicked()||detail_back.clicked(){self.wireless_focus=None;c.ui.ctx().request_repaint();}
         }
         let fx=self.wireless_fx.get(&device.id).cloned();let enter=self.wireless_enter(0);
         let parts=device.airpods.as_ref().filter(|parts|device.connected&&parts.headset.is_none());

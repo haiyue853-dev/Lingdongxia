@@ -1049,6 +1049,9 @@ pub struct App {
     pub(crate) wireless_devices: Vec<crate::bt::Device>,
     pub(crate) wireless_offset: usize,
     pub(crate) wireless_focus: Option<String>,
+    /// 返回列表时保留正在淡出的详情，不让内容直接被替换。
+    pub(crate) wireless_detail_id: Option<String>,
+    pub(crate) wireless_detail_mix: f32,
     /// 展开电量页的时刻，用于入场动效；离开页面或收起后清空。
     pub(crate) wireless_enter_at: Option<f64>,
     pub(crate) wireless_fx: std::collections::HashMap<String,crate::bluetooth_ui::WirelessFx>,
@@ -1257,6 +1260,8 @@ impl App {
             music_restart_at: None,
             bt_shown: Vec::new(), wireless_devices:Vec::new(),wireless_offset:0,wireless_focus:None,wireless_enter_at:None,wireless_fx:Default::default(),wireless_alerted:Default::default(),wireless_seen_at:Default::default(),
             bt_initialized: false,
+            wireless_detail_id: None,
+            wireless_detail_mix: 0.0,
             mail: MailState { accounts: mail::load_accounts(), ..Default::default() },
             mail_lines_cache: Vec::new(),
             calendar: if crate::edition::is_lite(){Default::default()}else{CalendarState::load()},
@@ -1965,6 +1970,8 @@ impl App {
                 }
                 BLUETOOTH_PAGE=>{
                     self.wireless_focus=None;
+                    self.wireless_detail_id=None;
+                    self.wireless_detail_mix=0.0;
                     self.wireless_offset=0;
                 }
                 _=>{}
@@ -3110,7 +3117,9 @@ impl App {
         let pet_fading=self.pet_a>0.001 && self.pet_a<0.999;
         let resident_moving=!self.resident.settled();
         let closing_tail=!self.open && (resident_moving || (!minimal_pill && pet_fading));
-        let interactive_transition=closing_tail || (self.hold_slot>0.0 && self.hold_slot<1.0) || resizing || page_transition || scrolling || shelf_scrolling || water_view_transition;
+        let wireless_detail_transition=self.open && self.page==BLUETOOTH_PAGE
+            && self.wireless_detail_mix>0.0 && self.wireless_detail_mix<1.0;
+        let interactive_transition=closing_tail || (self.hold_slot>0.0 && self.hold_slot<1.0) || resizing || page_transition || scrolling || shelf_scrolling || water_view_transition || wireless_detail_transition;
         let transitioning = interactive_transition || self.position_drag.is_some() || self.drag_glide.is_some() || !self.drag_lift.settled(1.0) || !self.drag_stretch.settled(1.0)
             || self.center_guide>0.002 || self.center_lock_a>0.002 || self.t-self.center_lock_at<CENTER_SWEEP
             || self.page_e() < 0.7
@@ -4423,8 +4432,6 @@ impl App {
             8 if self.weather.solar_open => (crate::tr!("日出", "Sunrise "), crate::tr!("日落", "& Sunset"), theme::YELLOW),
             PERFORMANCE_PAGE => (crate::tr!("系统", "Performance"), crate::tr!("性能", ""), crate::performance_ui::CPU_COLOR),
             8 => (crate::tr!("当地", "Local "), crate::tr!("天气", "Weather"), theme::CYAN),
-            // 详情页的标题带返回箭头，由页面自己画。
-            BLUETOOTH_PAGE if self.wireless_focus.is_some() && self.wireless_devices.len()>1 => return,
             BLUETOOTH_PAGE => (crate::tr!("无线", "Wireless "), crate::tr!("设备", "Devices"), theme::CYAN),
             _ => (crate::tr!("灵动匣", "Lingdong Xia "), crate::tr!("设置", "Settings"), theme::WHITE),
         };
