@@ -13,6 +13,7 @@ const BUILTIN: &[u8] = include_bytes!("../../assets/builtin-usb-receivers.json")
 pub(super) enum BatteryProtocol {
     CompX,
     CompXKeyboard,
+    AulaF99Max,
     InphicIn10,
     LogitechHidpp20,
     EndgameXm2we,

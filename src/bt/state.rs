@@ -66,7 +66,14 @@ impl Default for Device {
 }
 impl Device {
     pub(crate) fn icon_kind(&self)->DeviceKind {
-        if self.kind==DeviceKind::Receiver24G {self.receiver_icon_kind.unwrap_or(self.kind)} else {self.kind}
+        if self.kind!=DeviceKind::Receiver24G {return self.kind;}
+        self.receiver_icon_kind.unwrap_or_else(|| {
+            if self.id.starts_with(r"usb:USB\VID_05AC&PID_024F\") && self.name=="F99 MAX 2.4G 键盘接收器" {
+                DeviceKind::Keyboard
+            } else if self.id.starts_with(r"usb:USB\VID_3554&PID_F503\") {
+                DeviceKind::Mouse
+            } else {self.kind}
+        })
     }
     pub fn stale_at(&self,now:Instant)->bool {!self.connected||self.reading.as_ref().is_some_and(|r|now.saturating_duration_since(r.observed)>FRESH_FOR)}
     pub fn summary(&self)->String {match self.battery.filter(|_|!self.stale_at(Instant::now())) {
