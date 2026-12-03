@@ -12773,3 +12773,20 @@ fn resident_clock_is_normal_size_and_centered_with_devices() {
             "{count} 台设备时常驻时间应保持正常字号，实际视觉高 {}",rect.height());
     }
 }
+
+#[cfg(feature="lite")]
+#[test]
+fn lite_general_settings_exposes_island_size_slider() {
+    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+    let mut h=H::new();
+    h.app.open_settings();
+    h.app.settings_tab=0;
+    let mut found=false;
+    for _ in 0..3 {
+        h.ctx.set_embed_viewports(false);
+        let output=h.ctx.run(egui::RawInput::default(),|ctx|h.app.settings_ui(ctx,false));
+        found=output.shapes.iter().any(|s|matches!(&s.shape,egui::Shape::Text(t) if t.galley.text()=="大小"));
+        if found {break;}
+    }
+    assert!(found,"精简版通用设置页应显示岛体大小滑动条");
+}

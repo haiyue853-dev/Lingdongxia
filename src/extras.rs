@@ -2620,6 +2620,21 @@ impl App {
                                 }
                             });
                         });
+                        // 精简版没有独立的外观页，把岛体大小放到通用页，避免用户找不到缩放入口。
+                        #[cfg(feature="lite")]
+                        {
+                            settings_label(ui,crate::tr!("岛体大小", "Island Size"));
+                            settings_card(ui,|ui|{
+                                settings_control_row(ui,crate::tr!("大小", "Size"),56.0,|ui|{
+                                    ui.horizontal_wrapped(|ui|{
+                                        ui.spacing_mut().slider_width=(ui.available_width()-150.0).clamp(64.0,180.0);
+                                        island_size_slider(ui,&mut self.settings.island_size);
+                                        if ui.add_enabled(self.settings.island_size!=100,egui::Button::new(crate::tr!("恢复默认", "Reset"))).clicked(){self.settings.island_size=100;}
+                                    }).response
+                                });
+                                settings_hint(ui,crate::tr!("只影响岛体，放大后文字和图标依旧清晰。", "Resize the island while keeping its text and icons sharp."));
+                            });
+                        }
                         settings_label(ui,crate::tr!("设置页外观", "Settings Appearance"));
                         settings_card(ui,|ui|{
                             use crate::settings_theme::SettingsTheme;
