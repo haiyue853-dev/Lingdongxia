@@ -4085,7 +4085,8 @@ impl App {
             let width=if resident_day.is_some(){layout.widths[bar::CLOCK]}else{
                 paint::clock_width(base,&clock,size::PILL_CLOCK)
             };
-            local_cx+x-width/2.0
+            // 常驻时间以岛体中心为轴居中：设备环占位的左右不对称不应把时间带偏。
+            if crate::edition::is_lite() {local_cx-width/2.0} else {local_cx+x-width/2.0}
         });
         let clock_clearance=if resident_day.is_some(){layout.date_group_clearance()}else{layout.clearance(bar::CLOCK)};
 
@@ -4100,18 +4101,21 @@ impl App {
         // 极简/浏览器细线会比常驻时钟更矮，先按实际可见高度淡出，避免收起末尾数字留在轮廓外。
         let clock_room=smoothstep(BAR_H-6.0,BAR_H,base.painter.clip_rect().height());
         // 收起先淡出顶栏数字，待位置、字号接近常驻终点后再淡入，遮住回收过程中的视觉跳位。
-        let closing_alpha=if crate::edition::is_lite() && !self.side() {
-            smoothstep(0.0,0.45,m)
-        } else if !self.open && self.effective_minimal() && self.notification_bell().is_none() {
+        // 注意：普通模式收起完成后常驻时间必须保留，渐隐只在收起中途凹陷、两端恢复为 1；
+        // 极简模式由 p<0.02 的 return 负责最终隐藏，所以末段可以继续淡出到 0。
+        let closing_alpha=if !self.open && self.effective_minimal() && self.notification_bell().is_none() {
             smoothstep(0.0,CLOCK_COLLAPSE_FADE,m)
-        } else if crate::edition::is_lite() && !self.open {
-            smoothstep(0.4,1.0,m)+(1.0-smoothstep(0.0,0.15,m))
+        } else if crate::edition::is_lite() && !self.side() && !self.open {
+            // 凹陷：m=1（未开始收起）和 m=0（收起完成）都是 1，只在 m≈0.35~0.6 淡出。
+            let ramp_up=smoothstep(0.0,0.35,m);
+            let ramp_down=1.0-smoothstep(0.6,1.0,m);
+            1.0-ramp_up*ramp_down
         } else {1.0};
         let clock_alpha=(if self.settings.show_clock {lerp(clock_clearance,1.0,m)}else{smoothstep(0.35,0.75,m)})*clock_room*closing_alpha;
         if clock_alpha > 0.0 {
-            let scale=if crate::edition::is_lite() && !self.side() {
-                (size::CLOCK*fit/size::PILL_CLOCK)*(self.w.pos/PW).clamp(0.0,1.0)/lerp(fit,1.0,p).max(0.01)
-            } else {lerp(1.0,size::CLOCK*fit/size::PILL_CLOCK,m)};
+            // 收起态用正常药丸字号并居中；过渡期在「药丸字号」与「顶栏字号」之间平滑插值。
+            // 不能按岛宽比例缩放：收起时岛被设备撑宽会连带把时间缩得极小。
+            let scale=lerp(1.0,size::CLOCK*fit/size::PILL_CLOCK,m);
             paint::clock_scaled(&base.faded(clock_alpha),cpos.0,cpos.1,&clock,size::PILL_CLOCK,scale);
         }
         // 日期随内容淡入，从药丸方向轻轻滑出

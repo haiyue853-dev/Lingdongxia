@@ -2980,7 +2980,7 @@ fn hover_expands_with_overshoot_and_leave_collapses() {
 
 #[cfg(feature="lite")]
 #[test]
-fn closing_clock_scales_with_island_width_and_fades_away() {
+fn closing_clock_keeps_normal_size_and_fades_during_morph() {
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
     for hz in [60.0,200.0] {for minimal in [false,true] {
         let mut h=H::new();
@@ -2988,7 +2988,8 @@ fn closing_clock_scales_with_island_width_and_fades_away() {
         h.app.settings.browser_minimal=false;
         h.hover(Pos2::new(WIN_W/2.0,if minimal{2.0}else{12.0}),1.2);
         h.cursor=None;
-        let mut ratios=Vec::new();let mut mid_fade=false;
+        let mut mid_fade=false;
+        let mut last_width=0.0f32;
         for _ in 0..hz as usize {
             h.t+=1.0/hz-1.0/60.0;h.frame(vec![]);
             if !h.app.open {
@@ -2996,17 +2997,24 @@ fn closing_clock_scales_with_island_width_and_fades_away() {
                     egui::Shape::Text(t) if t.galley.text()=="09:41"=>Some(t),_=>None,
                 }) {
                     let alpha=text.opacity_factor*text.fallback_color.a() as f32/255.0;
-                    if alpha>0.05 {ratios.push(text.visual_bounding_rect().width()/h.app.w.pos);}
                     if (0.05..0.95).contains(&alpha){mid_fade=true;}
+                    last_width=text.visual_bounding_rect().width();
                 }
             }
         }
-        assert!(ratios.len()>3,"应采到多个收起帧");
-        let min=ratios.iter().copied().fold(f32::INFINITY,f32::min);
-        let max=ratios.iter().copied().fold(0.0f32,f32::max);
-        assert!((max-min)/max<0.02,"时间与菜单宽度占比应保持一致：{min}..{max}");
         assert!(mid_fade,"收起途中应有渐隐帧");
-        assert!(!h.shapes.iter().any(|s|matches!(&s.shape,egui::Shape::Text(t) if t.galley.text()=="09:41" && t.fallback_color.a()>2)),"收起后时间应完全透明");
+        let settled=h.shapes.iter().find_map(|s|match &s.shape {
+            egui::Shape::Text(t) if t.galley.text()=="09:41"=>Some(t),_=>None});
+        if minimal {
+            let alpha=settled.map(|t|t.fallback_color.a() as f32/255.0).unwrap_or(0.0);
+            assert!(alpha<0.02,"极简模式收起后时间应隐藏");
+        } else {
+            let t=settled.unwrap_or_else(||panic!("普通模式收起后应保留常驻时间"));
+            let alpha=t.fallback_color.a() as f32/255.0;
+            assert!(alpha>0.9,"普通模式收起后常驻时间应清晰，实际 {alpha}");
+            // 收起态时间应为正常药丸字号，不能被岛宽（尤其被设备撑宽时）压缩。
+            assert!(last_width>32.0,"收起态时间应保持正常大小，实际视觉宽 {last_width}");
+        }
     }}
 }
 
@@ -3080,7 +3088,6 @@ fn collapsing_clock_stays_inside_the_current_island() {
     }}
 }
 
-#[cfg(not(feature="lite"))]
 #[test]
 fn collapsed_clock_remains_centered_with_wireless_receivers() {
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
@@ -12725,4 +12732,44 @@ fn minimal_collapse_fades_clock_digits_instead_of_hard_cut() {
     // 接近 return 前应已明显淡出，避免最后一帧从清晰直接消失。
     let near_end=tail.iter().rev().find(|(p,_)|*p>0.021);
     if let Some((_,a))=near_end {assert!(*a<0.25,"收起末帧前应已淡出，实际透明度 {a}");}
+}
+
+#[test]
+fn normal_mode_keeps_resident_clock_with_wireless_receivers() {
+    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+    let mut h=H::new();
+    h.app.settings.minimal=false;h.app.settings.browser_minimal=false;
+    h.app.settings.show_clock=true;h.app.settings.show_bluetooth=true;
+    h.app.settings.visible_pages[crate::app::BLUETOOTH_PAGE]=true;
+    for (hardware,level) in [("VID_3554&PID_F503",30),("VID_3554&PID_FA09",59)] {
+        h.receivers.push(crate::bt::native_receiver_fixture(hardware,level));
+    }
+    for _ in 0..120 {h.frame(vec![]);}
+    let settled=h.shapes.iter().find_map(|s|match &s.shape {
+        egui::Shape::Text(t) if t.galley.text()=="09:41"=>Some(t.fallback_color.a() as f32/255.0),_=>None});
+    assert!(settled.unwrap_or(0.0)>0.9,
+        "普通模式常驻态（含两台无线设备）应显示时间，实际透明度 {settled:?}");
+}
+
+#[test]
+fn resident_clock_is_normal_size_and_centered_with_devices() {
+    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+    for count in [0,1,2] {
+        let mut h=H::new();
+        h.app.settings.minimal=false;h.app.settings.browser_minimal=false;
+        h.app.settings.show_clock=true;h.app.settings.show_bluetooth=true;
+        h.app.settings.visible_pages[crate::app::BLUETOOTH_PAGE]=true;
+        for (hardware,level) in [("VID_3554&PID_F503",30),("VID_3554&PID_FA09",59)].into_iter().take(count) {
+            h.receivers.push(crate::bt::native_receiver_fixture(hardware,level));
+        }
+        for _ in 0..120 {h.frame(vec![]);}
+        let body=h.app.island_rect(Rect::from_min_size(Pos2::ZERO,Vec2::new(WIN_W,WIN_H)),h.app.w.pos,h.app.h.pos);
+        let t=h.shapes.iter().find_map(|s|match &s.shape {
+            egui::Shape::Text(t) if t.galley.text()=="09:41"=>Some(t),_=>None}).unwrap();
+        let rect=t.visual_bounding_rect();
+        assert!((rect.center().x-body.center().x).abs()<1.5,
+            "{count} 台设备时常驻时间应居中：数字中心 {} 岛体中心 {}",rect.center().x,body.center().x);
+        assert!(rect.height()>10.0,
+            "{count} 台设备时常驻时间应保持正常字号，实际视觉高 {}",rect.height());
+    }
 }
