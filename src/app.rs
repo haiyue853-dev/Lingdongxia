@@ -4097,7 +4097,11 @@ impl App {
         let cpos = (lerp(pcx, hc, m), lerp(21.0, 22.5, m));
         // 极简/浏览器细线会比常驻时钟更矮，先按实际可见高度淡出，避免收起末尾数字留在轮廓外。
         let clock_room=smoothstep(BAR_H-6.0,BAR_H,base.painter.clip_rect().height());
-        let clock_alpha=(if self.settings.show_clock {lerp(clock_clearance,1.0,m)}else{smoothstep(0.35,0.75,m)})*clock_room;
+        // 收起先淡出顶栏数字，待位置、字号接近常驻终点后再淡入，遮住回收过程中的视觉跳位。
+        let closing_alpha=if crate::edition::is_lite() && !self.open {
+            smoothstep(0.4,1.0,m)+(1.0-smoothstep(0.0,0.15,m))
+        } else {1.0};
+        let clock_alpha=(if self.settings.show_clock {lerp(clock_clearance,1.0,m)}else{smoothstep(0.35,0.75,m)})*clock_room*closing_alpha;
         if clock_alpha > 0.0 {
             let scale=lerp(1.0,size::CLOCK*fit/size::PILL_CLOCK,m);
             paint::clock_scaled(&base.faded(clock_alpha),cpos.0,cpos.1,&clock,size::PILL_CLOCK,scale);
