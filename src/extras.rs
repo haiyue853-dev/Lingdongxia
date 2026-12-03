@@ -3463,7 +3463,6 @@ impl App {
                         settings_card(ui,|ui|{
                             ui.label(egui::RichText::new(crate::tr!("版本 {}", "Version {}";env!("CARGO_PKG_VERSION"))).size(13.0));
                             settings_hint(ui,crate::tr!("消息通知、邮箱、文字剪贴板与无线设备。", "App notifications, mail, text clipboard, and wireless devices."));
-                            ui.label("MIT License · Copyright (c) 2026 小唐的Token and Daozai contributors");
                             if ui.button(crate::tr!("打开本地数据目录", "Open Data Folder")).clicked(){self.pending.push(Cmd::Open(crate::model::config_dir()));}
                             ui.horizontal_wrapped(|ui|{
                                 ui.label(egui::RichText::new(crate::tr!("设备图标：Solar Icons · 480 Design", "Device icons: Solar Icons · 480 Design")).size(11.0));
