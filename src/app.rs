@@ -102,6 +102,8 @@ const HOVER_INTENT: f64 = 0.20;
 const MINIMAL_HOVER_INTENT: f64 = 0.40;
 /// 移开后等待多久开始收起；这段时间内回来不会收。
 const LEAVE_DELAY: f64 = 0.12;
+/// 极简模式收起末段，时钟数字在这段进度里渐渐透明消失，避免到 p<0.02 时整块硬切。
+const CLOCK_COLLAPSE_FADE: f32 = 0.45;
 const PAGE_EDGE_OVERLAP: f32 = 8.0;
 const SWELL: (f32, f32) = (1.075, 1.13);
 // 展开：欠阻尼，末段约 5% 过冲后回落；高度略软于宽度，像「垂落」下来。
@@ -4098,7 +4100,9 @@ impl App {
         // 极简/浏览器细线会比常驻时钟更矮，先按实际可见高度淡出，避免收起末尾数字留在轮廓外。
         let clock_room=smoothstep(BAR_H-6.0,BAR_H,base.painter.clip_rect().height());
         // 收起先淡出顶栏数字，待位置、字号接近常驻终点后再淡入，遮住回收过程中的视觉跳位。
-        let closing_alpha=if crate::edition::is_lite() && !self.open {
+        let closing_alpha=if !self.open && self.effective_minimal() && self.notification_bell().is_none() {
+            smoothstep(0.0,CLOCK_COLLAPSE_FADE,m)
+        } else if crate::edition::is_lite() && !self.open {
             smoothstep(0.4,1.0,m)+(1.0-smoothstep(0.0,0.15,m))
         } else {1.0};
         let clock_alpha=(if self.settings.show_clock {lerp(clock_clearance,1.0,m)}else{smoothstep(0.35,0.75,m)})*clock_room*closing_alpha;

@@ -3001,8 +3001,8 @@ fn closing_clock_fades_out_before_returning_at_the_resident_position() {
             h.frame(vec![]);
             if !h.app.open {
                 let p=h.app.progress();let a=alpha(&h);
-                if p>0.4 && a>0.05 && a<0.95 {fading=true;}
-                if (0.2..0.4).contains(&p) && a<0.05 {hidden_during_return=true;}
+                if p>if minimal{0.05}else{0.4} && a>0.05 && a<0.95 {fading=true;}
+                if (if minimal{0.02..0.05}else{0.2..0.4}).contains(&p) && a<0.05 {hidden_during_return=true;}
             }
         }
         assert!(fading,"{hz} Hz：收起前半段时间应逐渐淡出");
@@ -12685,4 +12685,45 @@ fn resident_power_is_optional_sorted_and_persisted() {
     let loaded = crate::model::Settings::load();
     assert_eq!(loaded.performance_metrics, mask);
     assert_eq!(loaded.performance_metric_order, vec![Metric::GpuPower, Metric::CpuPower]);
+}
+
+#[test]
+fn minimal_collapse_fades_clock_digits_instead_of_hard_cut() {
+    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+    let mut h=H::new();
+    h.app.settings.skin=crate::model::Skin::Classic;
+    h.app.settings.show_clock=true;
+    h.app.settings.minimal=true;
+    h.app.settings.browser_minimal=false;
+    h.app.settings.resident_date=crate::model::ResidentDate::Off;
+    for _ in 0..60 {h.frame(vec![]);}
+    let center=Pos2::new(WIN_W/2.0,2.0);
+    h.cursor=Some(center);
+    for _ in 0..120 {h.frame(vec![egui::Event::PointerMoved(center)]);}
+    assert!(h.app.open,"极简模式应已展开，进度 {}",h.app.progress());
+    h.cursor=None;
+    let mut tail:Vec<(f32,f32)>=Vec::new();
+    for i in 0..400 {
+        h.t += 1.0/200.0 - 1.0/60.0;
+        h.frame(vec![]);
+        let p=h.app.progress();
+        if p>0.0005 && p<0.5 {
+            let alpha=h.shapes.iter().find_map(|s|match &s.shape {
+                egui::Shape::Text(t) if t.galley.text()=="09:41"=>Some(t.fallback_color.a() as f32/255.0),_=>None});
+            if let Some(a)=alpha {tail.push((p,a));}
+        }
+        if p<=0.0001 && i>4 {break;}
+    }
+    assert!(tail.len()>6,"应采到收起末段的多帧，实际 {}",tail.len());
+    if std::env::var("TRACE_CLOCK_FADE").is_ok() {
+        for (p,a) in tail.iter().rev().step_by(2) {eprintln!("p={p:.4} alpha={a:.3}");}
+    }
+    // 末段透明度随进度单调下降（进度递减、透明度也应递减），不能出现整块硬切。
+    for pair in tail.windows(2) {
+        assert!(pair[1].1<=pair[0].1+0.02,
+            "收起末段数字不应变亮：进度 {}→{}，透明度 {}→{}",pair[0].0,pair[1].0,pair[0].1,pair[1].1);
+    }
+    // 接近 return 前应已明显淡出，避免最后一帧从清晰直接消失。
+    let near_end=tail.iter().rev().find(|(p,_)|*p>0.021);
+    if let Some((_,a))=near_end {assert!(*a<0.25,"收起末帧前应已淡出，实际透明度 {a}");}
 }
