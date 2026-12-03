@@ -2978,8 +2978,42 @@ fn hover_expands_with_overshoot_and_leave_collapses() {
     assert!(h.app.progress() < 0.02, "移开后应收起");
 }
 
+#[cfg(feature="lite")]
 #[test]
-fn hover_clock_keeps_one_opaque_digit_layer_through_the_morph() {
+fn closing_clock_fades_out_before_returning_at_the_resident_position() {
+    let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
+    for hz in [60.0,200.0] {for minimal in [false,true] {
+        let mut h=H::new();
+        h.app.settings.show_clock=true;
+        h.app.settings.minimal=minimal;
+        h.app.settings.browser_minimal=false;
+        let alpha=|h:&H|h.shapes.iter().filter_map(|s|match &s.shape {
+            egui::Shape::Text(t) if t.galley.text()=="09:41"=>Some(t.opacity_factor*t.fallback_color.a() as f32/255.0),
+            _=>None,
+        }).fold(0.0f32,f32::max);
+        h.hover(Pos2::new(WIN_W/2.0,if minimal{2.0}else{12.0}),1.2);
+        assert!(alpha(&h)>0.98,"展开后的时间应清晰可见");
+        h.cursor=None;
+        let mut fading=false;
+        let mut hidden_during_return=false;
+        for _ in 0..hz as usize {
+            h.t+=1.0/hz-1.0/60.0;
+            h.frame(vec![]);
+            if !h.app.open {
+                let p=h.app.progress();let a=alpha(&h);
+                if p>0.4 && a>0.05 && a<0.95 {fading=true;}
+                if (0.2..0.4).contains(&p) && a<0.05 {hidden_during_return=true;}
+            }
+        }
+        assert!(fading,"{hz} Hz：收起前半段时间应逐渐淡出");
+        assert!(hidden_during_return,"{hz} Hz：位置和字号变化期间数字应已淡出");
+        if minimal {assert!(alpha(&h)<0.01,"细线模式收起后不应留下数字");}
+        else {assert!(alpha(&h)>0.98,"正常小岛收起后应恢复时间");}
+    }}
+}
+
+#[test]
+fn hover_clock_keeps_one_digit_layer_and_opening_stays_opaque() {
     let _g=ENV_LOCK.lock().unwrap_or_else(|e|e.into_inner());
     for (hz,seconds,twelve,period) in [(60.0,false,false,0),(200.0,false,false,0),(200.0,true,true,1),(200.0,true,true,2)] {
         let mut h=H::new();
@@ -3002,9 +3036,12 @@ fn hover_clock_keeps_one_opaque_digit_layer_through_the_morph() {
                 let digits:Vec<_>=h.shapes.iter().filter_map(|shape|match &shape.shape {
                     egui::Shape::Text(text) if text.galley.text()==expected_digits=>Some(text),_=>None,
                 }).collect();
-                assert_eq!(digits.len(),1,"{hz} Hz，进度 {}：时钟不能叠画两份不同字号的数字",h.app.progress());
-                assert!((digits[0].opacity_factor-1.0).abs()<0.001,
-                    "{hz} Hz，进度 {}：共享数字不能在过渡中途突然变暗",h.app.progress());
+                assert!(digits.len()<=1,"{hz} Hz，进度 {}：时钟不能叠画两份不同字号的数字",h.app.progress());
+                if h.app.open || h.app.progress()>0.999 || h.app.progress()<0.001 {
+                    assert_eq!(digits.len(),1,"展开和收起稳定时应保留时间");
+                    let alpha=digits[0].opacity_factor*digits[0].fallback_color.a() as f32/255.0;
+                    assert!(alpha>0.98,"{hz} Hz，进度 {}：展开和稳定状态应保持清晰",h.app.progress());
+                }
                 if (0.15..0.85).contains(&h.app.progress()) {middle_frames+=1;}
             }
             assert!(middle_frames>0,"检查必须覆盖展开、收起的中间帧");
@@ -3089,7 +3126,8 @@ fn clock_motion_does_not_accelerate_past_the_island_morph() {
                 h.frame(cursor.map(egui::Event::PointerMoved).into_iter().collect());
                 let text=h.shapes.iter().find_map(|s|match &s.shape {
                     egui::Shape::Text(text) if text.galley.text()=="09:41"=>Some(text),_=>None,
-                }).unwrap();
+                });
+                let Some(text)=text else {continue;};
                 samples.push((h.app.progress().clamp(0.0,1.0),text.visual_bounding_rect().center().x));
             }
             let travel=(samples.last().unwrap().1-samples[0].1).abs();
