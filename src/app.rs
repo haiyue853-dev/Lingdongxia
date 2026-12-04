@@ -4100,16 +4100,10 @@ impl App {
         let cpos = (lerp(pcx, hc, m), lerp(21.0, 22.5, m));
         // 极简/浏览器细线会比常驻时钟更矮，先按实际可见高度淡出，避免收起末尾数字留在轮廓外。
         let clock_room=smoothstep(BAR_H-6.0,BAR_H,base.painter.clip_rect().height());
-        // 收起先淡出顶栏数字，待位置、字号接近常驻终点后再淡入，遮住回收过程中的视觉跳位。
-        // 注意：普通模式收起完成后常驻时间必须保留，渐隐只在收起中途凹陷、两端恢复为 1；
-        // 极简模式由 p<0.02 的 return 负责最终隐藏，所以末段可以继续淡出到 0。
+        // 极简模式由 p<0.02 的 return 负责最终隐藏，收起末段让数字渐隐到 0，避免硬切。
+        // 普通模式不再做中途凹陷：字号和位置已随进度平滑插值，中途压到 0 会让数字闪一下。
         let closing_alpha=if !self.open && self.effective_minimal() && self.notification_bell().is_none() {
             smoothstep(0.0,CLOCK_COLLAPSE_FADE,m)
-        } else if crate::edition::is_lite() && !self.side() && !self.open {
-            // 凹陷：m=1（未开始收起）和 m=0（收起完成）都是 1，只在 m≈0.35~0.6 淡出。
-            let ramp_up=smoothstep(0.0,0.35,m);
-            let ramp_down=1.0-smoothstep(0.6,1.0,m);
-            1.0-ramp_up*ramp_down
         } else {1.0};
         let clock_alpha=(if self.settings.show_clock {lerp(clock_clearance,1.0,m)}else{smoothstep(0.35,0.75,m)})*clock_room*closing_alpha;
         if clock_alpha > 0.0 {

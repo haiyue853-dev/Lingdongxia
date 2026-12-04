@@ -2989,6 +2989,7 @@ fn closing_clock_keeps_normal_size_and_fades_during_morph() {
         h.hover(Pos2::new(WIN_W/2.0,if minimal{2.0}else{12.0}),1.2);
         h.cursor=None;
         let mut mid_fade=false;
+        let mut min_normal_alpha=1.0f32;
         let mut last_width=0.0f32;
         for _ in 0..hz as usize {
             h.t+=1.0/hz-1.0/60.0;h.frame(vec![]);
@@ -2997,12 +2998,18 @@ fn closing_clock_keeps_normal_size_and_fades_during_morph() {
                     egui::Shape::Text(t) if t.galley.text()=="09:41"=>Some(t),_=>None,
                 }) {
                     let alpha=text.opacity_factor*text.fallback_color.a() as f32/255.0;
-                    if (0.05..0.95).contains(&alpha){mid_fade=true;}
+                    if minimal && (0.05..0.95).contains(&alpha){mid_fade=true;}
+                    if !minimal {min_normal_alpha=min_normal_alpha.min(alpha);}
                     last_width=text.visual_bounding_rect().width();
                 }
             }
         }
-        assert!(mid_fade,"收起途中应有渐隐帧");
+        if minimal {
+            assert!(mid_fade,"极简模式收起途中应有渐隐帧");
+        } else {
+            assert!(min_normal_alpha>0.5,
+                "普通模式收起全程数字应保持可见，不能中途消失一帧（最低透明度 {min_normal_alpha}）");
+        }
         let settled=h.shapes.iter().find_map(|s|match &s.shape {
             egui::Shape::Text(t) if t.galley.text()=="09:41"=>Some(t),_=>None});
         if minimal {
