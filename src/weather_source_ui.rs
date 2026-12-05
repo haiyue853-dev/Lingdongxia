@@ -272,7 +272,7 @@ impl App {
                 let host=ui.add(egui::TextEdit::singleline(&mut self.weather_source.host).id_salt("qweather-host").hint_text(crate::tr!("专属域名.qweatherapi.com", "your-host.qweatherapi.com")).desired_width(f32::INFINITY));
                 ui.label(RichText::new("API Key").size(12.0));
                 let stored=self.weather_source.client.as_ref().is_some_and(|c|c.host==self.weather_source.host);
-                let key=ui.add(egui::TextEdit::singleline(&mut self.weather_source.key).id_salt("qweather-key").password(true).hint_text(if stored{crate::tr!("已安全保存；填写新 Key 可更换", "Saved securely. Enter a new key to replace it.")}else{crate::tr!("粘贴专门为岛仔创建的 API Key", "Paste the API key created for Daozai")}).desired_width(f32::INFINITY));
+                let key=ui.add(egui::TextEdit::singleline(&mut self.weather_source.key).id_salt("qweather-key").password(true).hint_text(if stored{crate::tr!("已安全保存；填写新 Key 可更换", "Saved securely. Enter a new key to replace it.")}else{crate::tr!("粘贴专门为灵动匣创建的 API Key", "Paste the API key created for Daozai")}).desired_width(f32::INFINITY));
                 if host.changed()||key.changed(){self.weather_source.invalidate();}
                 ui.add_space(5.0);
                 ui.horizontal_wrapped(|ui|{
@@ -299,7 +299,7 @@ impl App {
                 egui::CollapsingHeader::new(crate::tr!("免费额度详情", "Free tier details")).id_salt("qweather-free-details").show(ui,|ui|{
                     ui.label(crate::tr!("每自然月前 50,000 次免费", "First 50,000 requests per calendar month are free"));
                     settings_hint(ui,crate::tr!("同一和风开发者账号合计，GeoAPI 与天气预报共享，并非每个 Key 各享一份。超额继续按量计费，不会自动停止。", "GeoAPI and Weather Forecast share the developer account's free tier across all keys. Excess requests are billed as you go."));
-                    settings_hint(ui,crate::tr!("岛仔限制本机每自然月最多 5,000 次请求，包含搜索、测试、刷新和失败尝试；不能限制同账号其他设备、应用或项目的用量。", "Daozai limits this device to 5,000 requests per calendar month, including searches, tests, refreshes, and failed attempts. Usage elsewhere is unaffected."));
+                    settings_hint(ui,crate::tr!("灵动匣限制本机每自然月最多 5,000 次请求，包含搜索、测试、刷新和失败尝试；不能限制同账号其他设备、应用或项目的用量。", "Daozai limits this device to 5,000 requests per calendar month, including searches, tests, refreshes, and failed attempts. Usage elsewhere is unaffected."));
                     ui.hyperlink_to(crate::tr!("官方计费说明", "Official pricing"),"https://dev.qweather.com/docs/finance/pricing/");
                 });
             }
@@ -440,7 +440,7 @@ impl App {
     pub(crate) fn weather_tutorial_ui(&mut self,ctx:&egui::Context){
         if !self.weather_source.tutorial_open{self.weather_source.tutorial_textures.clear();return;}
         let id=egui::ViewportId::from_hash_of("daozai-weather-tutorial");
-        ctx.show_viewport_immediate(id,egui::ViewportBuilder::default().with_title(crate::tr!("和风天气配置教程 · 岛仔", "QWeather setup guide · Daozai"))
+        ctx.show_viewport_immediate(id,egui::ViewportBuilder::default().with_title(crate::tr!("和风天气配置教程 · 灵动匣", "QWeather setup guide · Daozai"))
             .with_icon(crate::theme::app_icon()).with_inner_size([820.0,680.0]).with_min_inner_size([520.0,420.0]),|ctx,_|{
             if ctx.input(|i|i.viewport().close_requested()){self.weather_source.tutorial_open=false;}
             let original=ctx.style();let mut style=(*original).clone();
@@ -461,7 +461,7 @@ impl App {
                     for (index,bytes) in [include_bytes!("../assets/weather/qweather-01-project.png").as_slice(),include_bytes!("../assets/weather/qweather-02-api-key.png").as_slice(),include_bytes!("../assets/weather/qweather-03-daozai.png").as_slice()].into_iter().enumerate(){
                         let image=image::load_from_memory(bytes).expect("内置天气教程有效").to_rgba8();
                         if index==2{self.weather_source.tutorial_step10=self.weather_source.tutorial_textures.len();}
-                        // 第 10 步使用下方的岛仔界面及最终操作说明。
+                        // 第 10 步使用下方的灵动匣界面及最终操作说明。
                         let height=if index==1{1880.min(image.height())}else{image.height()};
                         // 长图按段上传，保留原始文字清晰度，避免超过纹理高度限制。
                         for y in (0..height).step_by(1024){
@@ -477,7 +477,7 @@ impl App {
                     ui.spacing_mut().item_spacing.y=0.0;
                     for (index,texture) in self.weather_source.tutorial_textures.iter().enumerate(){
                         if index==self.weather_source.tutorial_step10{
-                            ui.add_space(14.0);ui.label(RichText::new(crate::tr!("10  回岛仔配置并启用", "10  Finish setup in Daozai")).size(19.0).strong());ui.add_space(8.0);
+                            ui.add_space(14.0);ui.label(RichText::new(crate::tr!("10  回灵动匣配置并启用", "10  Finish setup in Daozai")).size(19.0).strong());ui.add_space(8.0);
                             ui.label(crate::tr!("填写 API Host 和 API Key，点「测试连接」。通过后搜索并选择城市，点「保存并启用」。", "Enter the API host and key and click Test connection. When it passes, find and choose a city, then click Save and enable."));
                             ui.label(crate::tr!("当前生效变为「和风天气」后，切换完成。配置可收起；城市选择与应用按钮保持可用。", "Setup is complete when QWeather is the active source. Collapse setup to keep the city controls in view."));
                             ui.add_space(10.0);

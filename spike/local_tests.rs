@@ -1092,7 +1092,7 @@ mod material_tests {
             .install(&path)
             .unwrap_err()
             .to_string()
-            .contains("需要更新岛仔"));
+            .contains("需要更新灵动匣"));
 
         future["api"] = json!(API_VERSION + 1);
         fs::write(&path, serde_json::to_vec(&future)?)?;
@@ -1100,7 +1100,7 @@ mod material_tests {
             .install(&path)
             .unwrap_err()
             .to_string()
-            .contains("需要更新岛仔"));
+            .contains("需要更新灵动匣"));
         assert!(!host.records.contains_key("example.material"));
         fs::remove_dir_all(root)?;
         Ok(())

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "岛仔 SDK 插件清单（API 1 和 2）",
+  "title": "灵动匣 SDK 插件清单（API 1 和 2）",
   "type": "object",
   "properties": {
     "id": {
@@ -50,7 +50,7 @@
     },
     "api": {
       "enum": [1, 2],
-      "description": "插件要求的接口主版本。高于宿主支持版本时，安装提示需要更新岛仔。"
+      "description": "插件要求的接口主版本。高于宿主支持版本时，安装提示需要更新灵动匣。"
     },
     "runtime": {
       "enum": [

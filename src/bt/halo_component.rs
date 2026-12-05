@@ -161,7 +161,7 @@ impl Component {
 
     fn cache_directory(&self) -> PathBuf {
         if bundled_asset().is_some() {
-            // 为随本体分发的版本保留独立缓存，回退到旧版岛仔时还能使用原有组件。
+            // 为随本体分发的版本保留独立缓存，回退到旧版灵动匣时还能使用原有组件。
             self.directory.join(BUNDLED_VERSION)
         } else {
             self.directory.clone()

@@ -1,4 +1,4 @@
-//! 设置、通知队列与岛仔表情。
+//! 设置、通知队列与灵动匣表情。
 use crate::settings_theme::color as settings_color;
 use crate::app::{App, Cmd, Env, NotificationSound, Phase, HUD_TRACK_W, HUD_TRACK_X, HUD_W};
 use crate::paint::{Card, H};
@@ -632,7 +632,7 @@ impl App {
         if crate::messenger::suppresses_toast(&app,&id,crate::messenger::toast_suppression(&self.settings)){return;}
         let client=crate::app::Messenger::from_notification_id(&id).filter(|client|client.adapter().capture==crate::messenger::Capture::SystemToast);
         let id=client.map(|client|client.adapter().notification_id.to_string()).unwrap_or(id);
-        // 岛仔自己发出的系统提醒会被通知中心回传；已在历史里的同一内容不再入队，避免重复显示。
+        // 灵动匣自己发出的系统提醒会被通知中心回传；已在历史里的同一内容不再入队，避免重复显示。
         if crate::messenger::Messenger::from_notification_id(&id).is_none() &&
             self.history.iter().any(|a|format!("{} · {}",a.title,a.body)==body
                 || crate::locale::is_english() && format!("{} · {}",a.display_title(),a.display_body())==body){return;}
@@ -1630,7 +1630,7 @@ fn support_author(ui:&mut egui::Ui, supporters: &mut crate::supporters::State){
         let image = match snapshot {
             Some(data) => egui::Image::from_bytes(format!("bytes://supporters/wall-{}.webp", data.version), data.wall.clone()),
             None => egui::Image::new(egui::include_image!("../assets/support/wall.webp")),
-        }.fit_to_original_size(1.0).max_width(ui.available_width()).alt_text(crate::tr!("岛仔感谢墙", "Daozai supporters"));
+        }.fit_to_original_size(1.0).max_width(ui.available_width()).alt_text(crate::tr!("灵动匣感谢墙", "Daozai supporters"));
         add_support_image(ui, image, SUPPORT_WALL_URI);
         return;
     }
@@ -1649,7 +1649,7 @@ fn support_author(ui:&mut egui::Ui, supporters: &mut crate::supporters::State){
                 ui.allocate_ui_with_layout(egui::vec2(text_width,64.0),egui::Layout::top_down(egui::Align::Min).with_main_align(egui::Align::Center),|ui|{
                     ui.set_max_width(text_width);
                     ui.label(egui::RichText::new(crate::tr!("请小唐喝杯咖啡", "Buy Xiaotang a coffee")).size(19.0).strong());
-                    ui.add(egui::Label::new(crate::tr!("岛仔陪你认真生活，你的支持，陪小唐把它慢慢做好。", "Your support helps Xiaotang keep improving Daozai.")).wrap());
+                    ui.add(egui::Label::new(crate::tr!("灵动匣陪你认真生活，你的支持，陪小唐把它慢慢做好。", "Your support helps Xiaotang keep improving Daozai.")).wrap());
                 });
                 ui.add(egui::Image::new(egui::include_image!("../assets/support/daozai-coffee.svg")).fit_to_exact_size(egui::vec2(image_width,62.5)));
             });
@@ -1692,7 +1692,7 @@ fn support_author(ui:&mut egui::Ui, supporters: &mut crate::supporters::State){
         ui.add_space(4.0);
         ui.separator();
         let count = snapshot.map_or(BUNDLED_SUPPORTERS, |data| data.count);
-        ui.label(crate::tr!("已有 {count} 位朋友请岛仔喝过咖啡", "{count} people have supported Daozai";));
+        ui.label(crate::tr!("已有 {count} 位朋友请灵动匣喝过咖啡", "{count} people have supported Daozai";));
         let view_wall = ui.horizontal_wrapped(|ui| {
             ui.label(egui::RichText::new(crate::tr!("最近支持", "Recent Supporters")).size(11.0).weak());
             let image = match snapshot {

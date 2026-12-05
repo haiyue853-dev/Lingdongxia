@@ -1001,7 +1001,7 @@ mod tests {
             fs::copy(sample, package.join("cover.png"))?;
             let manifest = package.join("plugin.json");
             fs::write(&manifest, json!({
-                "id":id,"name":id,"author":"岛仔","version":"1.0.0","api":1,"runtime":"js",
+                "id":id,"name":id,"author":"灵动匣","version":"1.0.0","api":1,"runtime":"js",
                 "entry":"main.js","cover":"cover.png","owner":"tasks","capabilities":["card","island.pinned"],
                 "dataVersion":1,"permissions":{},"settings":[],
             }).to_string())?;

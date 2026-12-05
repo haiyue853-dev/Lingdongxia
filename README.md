@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/daozai-logo.png" width="112" alt="岛仔" />
+<img src="assets/daozai-logo.png" width="112" alt="灵动匣" />
 
-# 岛仔 · Daozai
+# 灵动匣 · Daozai
 
 **一座小岛，装下桌面日常。**
 
@@ -17,9 +17,9 @@ Windows 桌面信息岛，抬眼就能看消息、歌词、日程、天气、系
 
 </div>
 
-岛仔是一款开源的 Windows 桌面小工具。平时收起在屏幕边缘，鼠标靠近就展开；切歌、看日程、复制验证码、记一条待办，都能顺手完成。小岛里的伙伴会眨眼、打盹、喝水，也会跟着音乐唱歌。
+灵动匣是一款开源的 Windows 桌面小工具。平时收起在屏幕边缘，鼠标靠近就展开；切歌、看日程、复制验证码、记一条待办，都能顺手完成。小岛里的伙伴会眨眼、打盹、喝水，也会跟着音乐唱歌。
 
-你可以选刘海或胶囊，放在屏幕顶部、底部、左侧或右侧，只保留自己需要的功能。岛仔使用 Rust 和 egui 构建，不依赖 Electron。
+你可以选刘海或胶囊，放在屏幕顶部、底部、左侧或右侧，只保留自己需要的功能。灵动匣使用 Rust 和 egui 构建，不依赖 Electron。
 
 ## 星标增长曲线
 
@@ -29,7 +29,7 @@ Windows 桌面信息岛，抬眼就能看消息、歌词、日程、天气、系
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Renly1994/xiaotang-daozai&amp;type=date&amp;theme=dark" />
     <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Renly1994/xiaotang-daozai&amp;type=date" />
-    <img alt="岛仔 GitHub 星标增长曲线" src="https://api.star-history.com/chart?repos=Renly1994/xiaotang-daozai&amp;type=date" />
+    <img alt="灵动匣 GitHub 星标增长曲线" src="https://api.star-history.com/chart?repos=Renly1994/xiaotang-daozai&amp;type=date" />
   </picture>
 </a>
 
@@ -61,17 +61,17 @@ Windows 桌面信息岛，抬眼就能看消息、歌词、日程、天气、系
 
 在 **设置 → 外观／位置** 里分别调整皮肤、形态和停靠。岛上单行歌词支持顶部和底部停靠。
 
-在 **设置 → 通用** 开启「在截图和录屏中隐藏岛仔」后，桌面照常显示小岛，兼容的截图和录屏工具会略过它。该选项需要 Windows 10 2004 或更新版本。
+在 **设置 → 通用** 开启「在截图和录屏中隐藏灵动匣」后，桌面照常显示小岛，兼容的截图和录屏工具会略过它。该选项需要 Windows 10 2004 或更新版本。
 
 ## 插件集市
 
 官方和社区一起为小岛扩展功能。插件可以更换外观材质、增加功能页，也可以扩展页面切换和无线设备兼容。
 
-![岛仔插件集市，展示液态玻璃、我的日子和现货金价](docs/images/readme/plugin-market.webp)
+![灵动匣插件集市，展示液态玻璃、我的日子和现货金价](docs/images/readme/plugin-market.webp)
 
 集市里有**液态玻璃、我的日子、现货金价、实时工资、便签本、世界时钟、页面快捷切换和无线设备兼容包**等插件。
 
-[浏览岛仔插件仓](https://github.com/Renly1994/xiaotang-daozai-plugins)
+[浏览灵动匣插件仓](https://github.com/Renly1994/xiaotang-daozai-plugins)
 
 ## 听歌时，歌词就在抬眼处
 
@@ -89,7 +89,7 @@ Windows 桌面信息岛，抬眼就能看消息、歌词、日程、天气、系
 
 ![日历与会议安排、每周重复待办、番茄专注与饮水提醒](docs/images/readme/daily.webp)
 
-| 想做的事 | 岛仔能帮你 |
+| 想做的事 | 灵动匣能帮你 |
 | --- | --- |
 | 看今天的安排 | 月历与当日时间线，合并多个日历和正式邮件邀请，提前提醒会议 |
 | 记住每周的事 | 待办支持单次提醒、每周指定日期重复或每天重复；下一次到来时恢复为待办 |
@@ -133,14 +133,14 @@ Windows 桌面信息岛，抬眼就能看消息、歌词、日程、天气、系
 订阅额度、重置时间、套餐积分与 API 余额，按服务展示。多个账号可分别命名、选择配色，常用账号直接放在收起的小岛上。
 
 - **GLM / ZCode**：填写 Coding Plan 套餐 Key 查询额度。本机 ZCode 的旧连接可在 AI 额度设置中重新连接；Start Plan 体验额度在 ZCode 官方客户端查看。
-- **Claude**：只读取桌面版本地用量历史与缓存，或接收 Claude Code 官方状态栏输出；岛仔不使用 Claude 登录令牌，也不请求 Claude 额度接口。数据随官方客户端使用更新，桌面版缓存有效时自动显示重置时间，读取不到时显示未知。
+- **Claude**：只读取桌面版本地用量历史与缓存，或接收 Claude Code 官方状态栏输出；灵动匣不使用 Claude 登录令牌，也不请求 Claude 额度接口。数据随官方客户端使用更新，桌面版缓存有效时自动显示重置时间，读取不到时显示未知。
 - **Kiro**：只读识别 Kiro 登录缓存并核验用户，显示套餐、有效试用与赠送 / 加购点数及明细，超额上限单独显示；支持美国东部和欧洲中部区域。不自动续期，登录过期时请在 Kiro 中重新登录。
 - **WorkBuddy**：查看剩余积分；优先识别本机客户端登录，也可在默认浏览器完成授权。
-- **Gemini**：支持 Chrome 144+ 原生授权连接，读取官网的 5 小时与每周额度，无需扩展。先在 Chrome 登录 Gemini，首次在 `chrome://inspect/#remote-debugging` 开启连接，回岛仔点击连接并在 Chrome 允许授权；会话加密保存在本机，后续独立刷新。高级设置保留手动 Cookie 连接。
+- **Gemini**：支持 Chrome 144+ 原生授权连接，读取官网的 5 小时与每周额度，无需扩展。先在 Chrome 登录 Gemini，首次在 `chrome://inspect/#remote-debugging` 开启连接，回灵动匣点击连接并在 Chrome 允许授权；会话加密保存在本机，后续独立刷新。高级设置保留手动 Cookie 连接。
 - **DeepSeek**：使用 API Key 连接，查看账户余额、充值与赠送金额。
 - **中转站**：自动识别通用余额、New API 和 Sub2API，保留 One API 兼容计费接口；New API 可用用户 Token 查询账户余额。高级设置支持粘贴 CC Switch 的 `request` / `extractor` 自定义查询脚本，脚本与凭据加密保存在本机。中转站可选择彩色图标，自定义查询也可连接本机 HTTP 服务（`localhost`、`127.0.0.1` 或 `[::1]`）。
 - **豆包**可在独立浏览器窗口登录或从本机客户端导入，查看网页会员的 5 小时、每周及活动额度。
-- **Antigravity** 读取已经登录的官方 CLI 账号额度。请先在官方 CLI 中登录，再在岛仔添加来源。
+- **Antigravity** 读取已经登录的官方 CLI 账号额度。请先在官方 CLI 中登录，再在灵动匣添加来源。
 - **OpenCode Go 和 MiniMax Coding Plan** 提供套餐 API Key 连接入口。
 
 连接方式、可用字段与账号订阅有关；请求失败或登录过期时，以对应服务的官方页面为准。
@@ -186,7 +186,7 @@ Windows 桌面信息岛，抬眼就能看消息、歌词、日程、天气、系
 
 **更新**：设置 → 关于 → 检查更新。支持应用内下载、校验后重启更新，也可从发布页下载覆盖安装；升级保留原设置和数据，卸载同样保留用户数据。下载窗口提供夸克网盘备用入口。
 
-自动更新提示集中在启动时，稍晚查到的版本可在「关于」查看。需要反馈问题时，可以从设置、开始菜单或免安装包使用「收集岛仔诊断」，直接生成 ZIP 文件。
+自动更新提示集中在启动时，稍晚查到的版本可在「关于」查看。需要反馈问题时，可以从设置、开始菜单或免安装包使用「收集灵动匣诊断」，直接生成 ZIP 文件。
 
 **系统**：Windows 10／11 x64。默认使用 OpenGL，初始化失败时自动尝试 Direct3D 12。Windows 11 已进行本机实测，Windows 10、不同显卡及多屏组合仍需更多反馈。暂不提供 macOS、Linux 或 ARM64 成品包。
 
@@ -213,7 +213,7 @@ QQ 收信、邮件日程和飞书个人日历已进行真实账号测试。其�
 - 微信新消息提醒根据任务栏闪动工作，不读取联系人或聊天正文；QQ 与应用通知需要相应的系统通知权限。
 - 读取已有 AI 客户端登录时不回写原客户端配置。不要把授权码、Cookie、API Key 或登录 JSON 上传到 Issue。
 - 邮箱读取收件箱，不读取垃圾邮件文件夹；邮件正文在当前进程中用于展示和识别。
-- 岛仔没有自建的邮件或日程上传后台；开启联网功能后，会访问对应服务商与歌词服务。
+- 灵动匣没有自建的邮件或日程上传后台；开启联网功能后，会访问对应服务商与歌词服务。
 - 天气只用城市名或由定位服务给出的经纬度查询 Open-Meteo；自动定位通过 `ipwho.is` 获取大致城市，失败时尝试 FreeIPAPI，不读取账号信息。最近一次天气结果缓存在 `%APPDATA%\Daozai\weather-cities.json`；本机连接诊断只记录服务域名、请求阶段、路由、耗时及错误类别，不记录 IP、坐标或代理凭据，不会自动上传。
 - 插件集市从 Gitee 加载目录、封面和作者头像。下载与收藏统计使用随机安装标识和该插件的操作记录。
 - 感谢墙的公开名单和图片从 GitHub Pages 加载并缓存在本机。
@@ -248,14 +248,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1
 
 ## 开源与致谢
 
-岛仔原创代码采用 [MIT License](LICENSE)。Rust 依赖、vendored 代码、第三方图标及品牌标识沿用各自的许可或权利声明；MIT 不授予服务商标使用权，也不代表官方合作或认证。详见 [第三方声明](THIRD_PARTY_NOTICES.txt) 和 [依赖说明](docs/DEPENDENCIES.md)。
+灵动匣原创代码采用 [MIT License](LICENSE)。Rust 依赖、vendored 代码、第三方图标及品牌标识沿用各自的许可或权利声明；MIT 不授予服务商标使用权，也不代表官方合作或认证。详见 [第三方声明](THIRD_PARTY_NOTICES.txt) 和 [依赖说明](docs/DEPENDENCIES.md)。
 
 「悬浮云」皮肤作者：啵（[@hanhb123](https://github.com/hanhb123)）。感谢 egui／eframe、Rust 社区，以及提供参考与素材的开源项目。
 
 ## 感谢支持
 
-![感谢支持岛仔的朋友们](https://raw.githubusercontent.com/Renly1994/xiaotang-daozai/refs/heads/supporters-data/supporters/v1/wall.webp)
+![感谢支持灵动匣的朋友们](https://raw.githubusercontent.com/Renly1994/xiaotang-daozai/refs/heads/supporters-data/supporters/v1/wall.webp)
 
-喜欢岛仔的话，欢迎点一个 **Star**，也可以在 **设置 → 关于 → 支持作者** 请岛仔喝杯咖啡。
+喜欢灵动匣的话，欢迎点一个 **Star**，也可以在 **设置 → 关于 → 支持作者** 请灵动匣喝杯咖啡。
 
 在 **设置 → 关于 → 支持作者 → 查看感谢墙** 也能看到最新的支持名单。

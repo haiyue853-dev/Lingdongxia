@@ -987,7 +987,7 @@ fn codex_shared_panel_submits_answers_and_an_explicit_approval_to_the_pending_id
             match listener.accept() {
                 Ok((stream, _)) => break stream,
                 Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                    assert!(Instant::now() < deadline, "岛仔未连到测试会话");
+                    assert!(Instant::now() < deadline, "灵动匣未连到测试会话");
                     std::thread::sleep(Duration::from_millis(10));
                 }
                 Err(error) => panic!("{error}"),
@@ -1052,7 +1052,7 @@ fn codex_shared_panel_submits_answers_and_an_explicit_approval_to_the_pending_id
                     && shape.clip_rect.contains(text.visual_bounding_rect().center()))) {
                 return;
             }
-            assert!(Instant::now() < deadline, "岛仔未显示 {label}");
+            assert!(Instant::now() < deadline, "灵动匣未显示 {label}");
             std::thread::sleep(Duration::from_millis(9));
         }
     }

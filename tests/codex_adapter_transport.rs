@@ -22,7 +22,7 @@ use tungstenite::{
 
 const TOKEN: &str = "daozai-fixture-token";
 const DEADLINE: Duration = Duration::from_secs(5);
-const INITIALIZE: &str = r#"{"id":1,"method":"initialize","params":{"title":"岛仔联调"}} "#;
+const INITIALIZE: &str = r#"{"id":1,"method":"initialize","params":{"title":"灵动匣联调"}} "#;
 const RESULT: &str = r#"{"id":1,"result":{}}"#;
 const QUESTION: &str = r#"{"id":2,"method":"item/tool/requestUserInput","params":{"threadId":"synthetic-thread","turnId":"synthetic-turn"}}"#;
 const RESPONSE: &str = r#"{"id":2,"result":{"answers":{"q":{"answers":["示例答案"]}}}}"#;

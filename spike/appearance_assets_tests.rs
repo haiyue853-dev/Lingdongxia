@@ -32,7 +32,7 @@ impl Fixtures {
         )?;
         fs::write(dir.join(kind.entry()), source.to_string())?;
         fs::write(&manifest, json!({
-            "id": id, "name": "外观资源", "author": "岛仔", "version": "1.0.0", "api": 1,
+            "id": id, "name": "外观资源", "author": "灵动匣", "version": "1.0.0", "api": 1,
             "runtime": "assets", "entry": kind.entry(), "cover": "cover.png", "owner": "appearance",
             "capabilities": [kind.capability()], "dataVersion": 1, "permissions": {}, "settings": []
         }).to_string())?;
@@ -164,7 +164,7 @@ fn save_font_preview(host: &LocalPlugins, dir: &Path) -> Result<()> {
         "height":172,"nodes":[
             {"rect":[0,0,387,172],"r":12,"fill":"#202A23"},
             {"text":"站酷快乐体","at":[18,66],"size":36,"font":"站酷快乐体","fill":"#F7EACF"},
-            {"text":"岛仔画布 · 趋势与进度","at":[18,108],"size":24,"font":"站酷快乐体","fill":"#C8D97B"},
+            {"text":"灵动匣画布 · 趋势与进度","at":[18,108],"size":24,"font":"站酷快乐体","fill":"#C8D97B"},
             {"text":"中文至箭头 →","at":[18,145],"size":18,"font":"站酷快乐体","fill":"#F7EACF"}
         ]
     })).map_err(|error| fail(&error))?);

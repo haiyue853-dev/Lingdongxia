@@ -326,7 +326,7 @@ fn status_plugin_settings_info_has_a_page_without_a_save_button() -> Result<()> 
     fs::create_dir_all(&dir)?;
     let manifest = dir.join("plugin.json");
     fs::write(&manifest, serde_json::to_vec(&json!({
-        "id": ID, "name": NAME, "author": "岛仔", "version": "1.0.0", "api": 2,
+        "id": ID, "name": NAME, "author": "灵动匣", "version": "1.0.0", "api": 2,
         "runtime": "js", "entry": "main.js", "cover": "cover.png", "owner": "status",
         "capabilities": ["status.page"], "dataVersion": 1, "permissions": {}, "settings": [],
         "data": ["info.json"],
@@ -1639,12 +1639,12 @@ fn guide_opens_from_the_market_copies_a_prompt_and_stacks_the_template_form() {
     assert!(has_text(&market, banner_title));
     assert!(has_text(&market, "不会写代码也能跟着做，已经做好的功能也能搬进来"));
     assert!(has_text(&market, "看教程"));
-    assert!(!has_text(&market, "做一个岛仔插件"));
+    assert!(!has_text(&market, "做一个灵动匣插件"));
     click_in(&ctx, WINDOW, banner_title, |ui| draw(&mut host, ui));
     let guide = frame_in(&ctx, WINDOW, vec![], |ui| draw(&mut host, ui));
     let capabilities_title = "当前版本已开放的 SDK 能力";
     for expected in [
-        "做一个岛仔插件", capabilities_title, "一句话交给 AI 做", "JS 卡片模板",
+        "做一个灵动匣插件", capabilities_title, "一句话交给 AI 做", "JS 卡片模板",
         "复制这段话", "从模板创建", "投稿指南",
     ] {
         assert!(has_text(&guide, expected), "{expected}");
@@ -1723,7 +1723,7 @@ fn guide_opens_from_the_market_copies_a_prompt_and_stacks_the_template_form() {
     click_in(&ctx, WINDOW, "从模板创建", |ui| draw(&mut host, ui));
     let form = frame_in(&ctx, WINDOW, vec![], |ui| draw(&mut host, ui));
     assert!(has_text(&form, "选择位置并创建…"));
-    assert!(has_text(&form, "做一个岛仔插件"));
+    assert!(has_text(&form, "做一个灵动匣插件"));
     let id_format = "用英文句点分隔，每段以小写英文字母开头，只能用小写字母、数字和连字符，最多 64 个字符。";
     let uppercase_hint = "请将插件 ID 中的大写字母改成小写。";
     assert!(has_text(&form, id_format));
@@ -1768,11 +1768,11 @@ fn guide_opens_from_the_market_copies_a_prompt_and_stacks_the_template_form() {
     let _ = frame_in(&ctx, WINDOW, escape(), |ui| draw(&mut host, ui));
     let after = frame_in(&ctx, WINDOW, vec![], |ui| draw(&mut host, ui));
     assert!(!has_text(&after, "选择位置并创建…"));
-    assert!(has_text(&after, "做一个岛仔插件"));
+    assert!(has_text(&after, "做一个灵动匣插件"));
     let _ = frame_in(&ctx, WINDOW, escape(), |ui| draw(&mut host, ui));
     assert!(!has_text(
         &frame_in(&ctx, WINDOW, vec![], |ui| draw(&mut host, ui)),
-        "做一个岛仔插件"
+        "做一个灵动匣插件"
     ));
     let _ = fs::remove_dir_all(dir);
 }

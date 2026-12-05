@@ -254,7 +254,7 @@ pub(super) fn show_badge(ui: &mut egui::Ui, official: bool, sample: bool) {
 }
 
 pub(super) fn display_author(author: &str, official: bool) -> &str {
-    if official && author == "岛仔" {
+    if official && author == "灵动匣" {
         "小唐"
     } else {
         author

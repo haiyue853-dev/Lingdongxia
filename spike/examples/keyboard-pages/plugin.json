@@ -1,7 +1,7 @@
 {
   "id": "example.keyboard-pages",
   "name": "数字键切页",
-  "author": "岛仔示例",
+  "author": "灵动匣示例",
   "version": "1.0.0",
   "api": 1,
   "runtime": "js",

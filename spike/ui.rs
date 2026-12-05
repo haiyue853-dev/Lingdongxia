@@ -131,7 +131,7 @@ struct Preview {
 impl eframe::App for Preview {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.heading("岛仔 · 待办与置物");
+            ui.heading("灵动匣 · 待办与置物");
             let (rect, _) = ui.allocate_exact_size(egui::vec2(419., 125.), egui::Sense::hover());
             ui.painter().rect_filled(rect, 15., egui::Color32::BLACK);
             let card = Card::new(ui, rect.min, rect);
@@ -194,7 +194,7 @@ pub(super) fn window(kind: &str, path: Option<PathBuf>) -> Result<()> {
         ..Default::default()
     };
     eframe::run_native(
-        "岛仔 SDK 验证",
+        "灵动匣 SDK 验证",
         opts,
         Box::new(move |cc| {
             theme::load_fonts(&cc.egui_ctx);

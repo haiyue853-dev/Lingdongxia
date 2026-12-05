@@ -120,13 +120,13 @@ impl Provider {
             ],
             Provider::ICloud => [
                 crate::tr!("用浏览器打开 account.apple.com，登录 Apple 账户", "Sign in to your Apple Account at account.apple.com"),
-                crate::tr!("登录与安全 → App 专用密码 → 生成一个（名称可填「岛仔」）", "Sign-In and Security → App-Specific Passwords → Generate one for Daozai"),
+                crate::tr!("登录与安全 → App 专用密码 → 生成一个（名称可填「灵动匣」）", "Sign-In and Security → App-Specific Passwords → Generate one for Daozai"),
                 crate::tr!("用户名填 Apple ID 邮箱，密码填刚生成的 App 专用密码", "Enter your Apple Account email and the app-specific password"),
             ],
             Provider::Custom => [
                 crate::tr!("服务器填日历服务的 CalDAV 地址，例如 https://example.com/remote.php/dav", "Enter the CalDAV URL, for example https://example.com/remote.php/dav"),
                 crate::tr!("用户名和密码用该服务的账号；支持「应用密码」的建议单独生成一个", "Use your credentials for that service, or generate an app password if available"),
-                crate::tr!("只读同步；岛仔会自动发现账号下所有日历", "Daozai discovers your calendars and syncs them read-only"),
+                crate::tr!("只读同步；灵动匣会自动发现账号下所有日历", "Daozai discovers your calendars and syncs them read-only"),
             ],
             Provider::Exchange => [
                 crate::tr!("服务器填 Exchange 邮件服务器地址，例如 mail.example.com，可向公司 IT 获取", "Enter the Exchange server address from your IT team, for example mail.example.com"),
@@ -564,7 +564,7 @@ fn agent() -> Result<ureq::Agent, Failure> {
     // 仅日历使用系统证书验证，继承用户已信任的自签证书和私有 CA。
     #[cfg(windows)]
     let builder = builder.tls_connector(std::sync::Arc::new(native_tls::TlsConnector::new()
-        .map_err(|_| Failure::text(crate::tr!("无法初始化日历安全连接，请重启岛仔后重试", "Could not initialize a secure calendar connection. Restart Daozai and try again.")))?));
+        .map_err(|_| Failure::text(crate::tr!("无法初始化日历安全连接，请重启灵动匣后重试", "Could not initialize a secure calendar connection. Restart Daozai and try again.")))?));
     Ok(builder.build())
 }
 
@@ -1779,7 +1779,7 @@ mod tests {
     fn live_calendar_test_samples() {
         let cfg=load_config().unwrap();let password=secrets::load(&cfg).unwrap();
         let month=fetch_month(&cfg,&password,NaiveDate::from_ymd_opt(2026,11,3).unwrap()).unwrap();
-        let samples=month.events.iter().filter(|m|m.title.starts_with("【岛仔测试】")).collect::<Vec<_>>();
+        let samples=month.events.iter().filter(|m|m.title.starts_with("【灵动匣测试】")).collect::<Vec<_>>();
         let repeated=samples.iter().filter(|m|m.title.contains("重复与取消验证")).collect::<Vec<_>>();
         assert_eq!(repeated.len(),2);
         assert_eq!(repeated.iter().map(|m|chrono::DateTime::from_timestamp(m.start,0).unwrap().with_timezone(&chrono::Local).day()).collect::<Vec<_>>(),vec![3,5]);

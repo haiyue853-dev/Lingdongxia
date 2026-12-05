@@ -1,7 +1,7 @@
 {
   "id": "example.gold-price",
   "name": "国际现货金价",
-  "author": "岛仔",
+  "author": "灵动匣",
   "version": "1.1.0",
   "api": 1,
   "runtime": "js",

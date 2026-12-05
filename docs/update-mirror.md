@@ -1,4 +1,4 @@
-# 岛仔本体应用内更新镜像
+# 灵动匣本体应用内更新镜像
 
 正式版仍优先检查 GitHub。GitHub 检查失败时，从 Gitee 官方本体仓库读取 `main` 分支的 `updates/latest.json`。若已从 GitHub 获知版本、大小、SHA-256，GitHub 下载失败时，Gitee 上同一版本的 ZIP 必须通过同一份校验，客户端不以镜像声明的哈希替换它。
 

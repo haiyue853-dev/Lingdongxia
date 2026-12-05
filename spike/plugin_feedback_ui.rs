@@ -38,7 +38,7 @@ impl Feedback {
 
     fn draft(&self) -> String {
         format!(
-            "插件：{}\n插件 ID：{}\n插件版本：{}\n岛仔版本：{}\n\n## {}\n\n## 复现步骤\n",
+            "插件：{}\n插件 ID：{}\n插件版本：{}\n灵动匣版本：{}\n\n## {}\n\n## 复现步骤\n",
             self.name,
             self.id,
             self.version,
@@ -93,7 +93,7 @@ pub(super) fn plugin_feedback(ui: &egui::Ui) {
             settings_hint(
                 ui,
                 &format!(
-                    "{} · v{}，插件 ID 和岛仔版本会自动填好。",
+                    "{} · v{}，插件 ID 和灵动匣版本会自动填好。",
                     feedback.name, feedback.version
                 ),
             );
@@ -103,7 +103,7 @@ pub(super) fn plugin_feedback(ui: &egui::Ui) {
                     Topic::Plugin,
                     "在 GitHub 补充使用场景或复现步骤，提交后通知插件维护者。问题单公开可见。",
                 ),
-                (Topic::Install, "装不上、更新失败，由岛仔维护者跟进。"),
+                (Topic::Install, "装不上、更新失败，由灵动匣维护者跟进。"),
                 (Topic::Private, "复制插件信息并打开私密报告，只有维护者能看到。"),
             ] {
                 if super::option_card(ui, topic.title(), detail, false) {

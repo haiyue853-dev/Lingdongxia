@@ -31,7 +31,7 @@ struct Shell {
     _resource_monitor:Option<daozai::resources::Monitor>,
     resource_at:PollClock,
     guard_notified:bool,
-    /// 兼容渲染（DX12）的显卡与内存检查：岛换到别的显卡驱动的屏幕、或内存失控时重启岛仔。
+    /// 兼容渲染（DX12）的显卡与内存检查：岛换到别的显卡驱动的屏幕、或内存失控时重启灵动匣。
     #[cfg(windows)]
     renderer_watch:RendererWatch,
     media_enabled: smtc::Poller,
@@ -1666,7 +1666,7 @@ fn main() -> std::process::ExitCode {
     if let Some(code)=daozai::sdk_spike::command(){return code;}
     daozai::locale::set(daozai::model::Settings::load().language);
     diagnostics::install();
-    // 收集诊断：在单实例检查、创建窗口和初始化显卡之前处理，岛仔启动即崩溃、卡死时也能用。
+    // 收集诊断：在单实例检查、创建窗口和初始化显卡之前处理，灵动匣启动即崩溃、卡死时也能用。
     #[cfg(windows)]
     if daozai::diagnostics_tool::requested(std::env::args()) {
         return match daozai::diagnostics_tool::run(&daozai::model::config_dir()) {
@@ -1683,7 +1683,7 @@ fn main() -> std::process::ExitCode {
     }
 }
 
-// 性能复测使用独立数据目录，避开日常岛仔的托盘和安装信息。
+// 性能复测使用独立数据目录，避开日常灵动匣的托盘和安装信息。
 /// 本进程在 DX12 适配器上的显存（本地段）与共享内存（非本地段）占用，由系统按进程统计，含驱动内部分配。
 #[cfg(windows)]
 fn dxgi_memory_usage(adapter:&eframe::wgpu::Adapter)->Option<[usize;2]> {

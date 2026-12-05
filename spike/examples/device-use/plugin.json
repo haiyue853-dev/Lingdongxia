@@ -1,7 +1,7 @@
 {
   "id": "example.device-use",
   "name": "设备占用",
-  "author": "岛仔",
+  "author": "灵动匣",
   "version": "1.0.0",
   "api": 1,
   "runtime": "js",

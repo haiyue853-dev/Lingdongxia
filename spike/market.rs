@@ -256,7 +256,7 @@ impl Catalog {
         let file: CatalogFile = serde_json::from_slice(bytes)
             .map_err(|error| fail(&format!("集市目录格式无效：{error}")))?;
         if file.format != CATALOG_FORMAT {
-            return Err(fail("当前岛仔不支持此集市目录版本"));
+            return Err(fail("当前灵动匣不支持此集市目录版本"));
         }
         let mut seen = BTreeSet::new();
         for entry in &file.plugins {

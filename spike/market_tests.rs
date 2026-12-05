@@ -535,7 +535,7 @@ fn publish_wireless(root: &Path, version: &str, data_version: &str) -> Result<()
     let mut manifest = json!({
         "id": WIRELESS_PLUGIN_ID,
         "name": "无线设备兼容包",
-        "author": "岛仔",
+        "author": "灵动匣",
         "version": version,
         "api": 1,
         "runtime": "assets",

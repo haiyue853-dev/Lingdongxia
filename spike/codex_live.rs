@@ -393,7 +393,7 @@ fn run(
     let mut session = Session::default();
     let mut next_list = Instant::now();
     let init = session.query(Query::Initialize, "initialize", json!({
-        "clientInfo":{"name":"daozai_shared_session","title":"岛仔","version":env!("CARGO_PKG_VERSION")},
+        "clientInfo":{"name":"daozai_shared_session","title":"灵动匣","version":env!("CARGO_PKG_VERSION")},
         "capabilities":{"experimentalApi":true,"requiredHumanApproval":true},
     }), next_list);
     if send(socket, init).is_err() {
@@ -1007,7 +1007,7 @@ fn permissions_approval(params: &Value) -> RequestKind {
     let permissions = serde_json::to_string_pretty(&params["permissions"])
         .ok()
         .filter(|permissions| permissions != "null" && readable(permissions, 2048, true));
-    let mut details = String::from("权限范围请在 Codex 核对。岛仔可拒绝本次请求。");
+    let mut details = String::from("权限范围请在 Codex 核对。灵动匣可拒绝本次请求。");
     if let Some(reason) = reason {
         details.push_str(&format!("\n原因　{reason}"));
     }

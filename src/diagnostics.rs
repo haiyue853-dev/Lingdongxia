@@ -67,7 +67,7 @@ fn restart_allowed(history: &str, now: u64, uptime: std::time::Duration) -> bool
     recent < 3
 }
 
-/// 启动一个新的岛仔：它会先等当前进程退出，再走正常的单实例启动流程。
+/// 启动一个新的灵动匣：它会先等当前进程退出，再走正常的单实例启动流程。
 pub fn spawn_replacement() -> bool {
     spawn_replacement_with_args(&[])
 }
@@ -124,7 +124,7 @@ fn wgpu_out_of_memory(info: &std::panic::PanicHookInfo<'_>) -> bool {
     in_wgpu && (message.contains("OutOfMemory") || message.contains("out of memory") || message.contains("Not enough memory"))
 }
 
-/// 自动重启的新进程：等上一个岛仔退出（最多 15 秒）再继续，避免单实例检查把自己挡住。
+/// 自动重启的新进程：等上一个灵动匣退出（最多 15 秒）再继续，避免单实例检查把自己挡住。
 pub fn wait_for_previous_instance() {
     let mut args = std::env::args();
     while let Some(arg) = args.next() {
@@ -188,7 +188,7 @@ mod native_crash {
 
     pub fn install() { unsafe { SetUnhandledExceptionFilter(Some(filter)); } }
 
-    /// 验收用：`DAOZAI_TEST_CRASH=native` 时，运行指定秒数后在岛仔自身触发一次访问违规。
+    /// 验收用：`DAOZAI_TEST_CRASH=native` 时，运行指定秒数后在灵动匣自身触发一次访问违规。
     pub fn test_crash_hook() {
         let Ok(value) = std::env::var("DAOZAI_TEST_CRASH") else { return };
         let Some(seconds) = value.strip_prefix("native:").and_then(|s| s.parse::<u64>().ok()) else { return };
@@ -212,7 +212,7 @@ pub fn install() {
         if wgpu_out_of_memory(info) && daozai::renderer::request_backend_fallback("图形内存耗尽") {
             details.push_str("\n判断：Direct3D 12 内存耗尽，下次启动改用 Vulkan。\n");
         }
-        // 主线程出错会让整个岛仔退出：记下原因后直接自动重启，不弹窗打断。后台线程出错不影响主界面，仍按原样提示。
+        // 主线程出错会让整个灵动匣退出：记下原因后直接自动重启，不弹窗打断。后台线程出错不影响主界面，仍按原样提示。
         if std::thread::current().name() == Some("main") && relaunch_after_failure("程序异常") {
             let _ = write_report(&diagnostics_dir(), "灵动匣发生异常，已自动重新启动。", &details);
             return;

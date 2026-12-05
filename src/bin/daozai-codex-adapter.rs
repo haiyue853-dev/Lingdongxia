@@ -11,7 +11,7 @@ fn main() {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("岛仔 Codex 启动适配器仅支持 Windows");
+    eprintln!("灵动匣 Codex 启动适配器仅支持 Windows");
     std::process::exit(1);
 }
 
@@ -112,9 +112,9 @@ mod adapter {
         let canonical = fs::canonicalize(&cli).map_err(|_| "无法定位真实 Codex CLI")?;
         let own = env::current_exe()
             .and_then(fs::canonicalize)
-            .map_err(|_| "无法定位岛仔 Codex 启动适配器")?;
+            .map_err(|_| "无法定位灵动匣 Codex 启动适配器")?;
         if canonical == own {
-            return Err("DAOZAI_CODEX_REAL_CLI 指向了岛仔启动适配器自身");
+            return Err("DAOZAI_CODEX_REAL_CLI 指向了灵动匣启动适配器自身");
         }
         let status = Command::new(cli)
             .args(args)

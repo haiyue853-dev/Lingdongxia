@@ -140,7 +140,7 @@ pub(super) fn launch_feishu(path: &Path, pid: u32) -> Result<(), &'static str> {
                 .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
                 .spawn().map(|_| ()).map_err(|_| "启动客户端程序失败");
         }
-        // 使用已匹配的客户端令牌，管理员运行的岛仔也不以自身权限启动飞书。
+        // 使用已匹配的客户端令牌，管理员运行的灵动匣也不以自身权限启动飞书。
         let process = Owned::new(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
             .map_err(|_| "无法获取客户端运行权限")?);
         let token = process_token(*process, TOKEN_QUERY | TOKEN_DUPLICATE)

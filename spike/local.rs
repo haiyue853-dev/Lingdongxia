@@ -490,7 +490,7 @@ impl Manifest {
         let ApiHeader { api } = serde_json::from_str(contents)?;
         if api > u64::from(API_VERSION) {
             return Err(fail(&format!(
-                "需要更新岛仔。此插件需要 API v{api}，当前支持 v{API_VERSION}"
+                "需要更新灵动匣。此插件需要 API v{api}，当前支持 v{API_VERSION}"
             )));
         }
         let manifest: Self = serde_json::from_str(contents)?;

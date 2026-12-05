@@ -567,7 +567,7 @@ impl PendingFile {
             };
             let path = self
                 .source
-                .with_file_name(format!("{stem}-岛仔{suffix}.{}", self.extension));
+                .with_file_name(format!("{stem}-灵动匣{suffix}.{}", self.extension));
             if path.symlink_metadata().is_ok() {
                 continue;
             }
@@ -678,8 +678,8 @@ mod tests {
         ));
         fs::create_dir(&root)?;
         let path = root.join("字幕.srt");
-        let existing = root.join("字幕-岛仔.srt");
-        let result_path = root.join("字幕-岛仔-2.srt");
+        let existing = root.join("字幕-灵动匣.srt");
+        let result_path = root.join("字幕-灵动匣-2.srt");
         fs::write(&path, "原字幕")?;
         fs::write(&existing, "已有结果")?;
         let cancelled = AtomicBool::new(false);
@@ -717,9 +717,9 @@ mod tests {
         let batch = batch.save(&cancelled);
         assert_eq!(batch.saved, 2);
         assert!(batch.pending.is_empty());
-        assert!(!root.join("字幕-岛仔-3.srt").exists());
+        assert!(!root.join("字幕-灵动匣-3.srt").exists());
         assert_eq!(
-            fs::read_to_string(unavailable.join("第二份-岛仔.srt"))?,
+            fs::read_to_string(unavailable.join("第二份-灵动匣.srt"))?,
             "另一个结果"
         );
         fs::write(&path, [0xff])?;
@@ -748,7 +748,7 @@ mod tests {
         ));
         fs::create_dir(&root)?;
         let source = root.join("照片.PNG");
-        let saved = root.join("照片-岛仔.jpg");
+        let saved = root.join("照片-灵动匣.jpg");
         image::RgbaImage::from_fn(128, 96, |x, _| {
             if x < 64 {
                 image::Rgba([12, 48, 200, 0])

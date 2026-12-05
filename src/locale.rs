@@ -1,4 +1,4 @@
-//! 岛仔的界面语言，在窗口和托盘线程间共享。
+//! 灵动匣的界面语言，在窗口和托盘线程间共享。
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Language {

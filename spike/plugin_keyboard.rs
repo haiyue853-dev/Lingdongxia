@@ -1,4 +1,4 @@
-//! 允许插件在用户主动聚焦岛仔后，通过数字键切换内置页面。
+//! 允许插件在用户主动聚焦灵动匣后，通过数字键切换内置页面。
 use super::{EventName, LocalPlugins};
 use eframe::egui::{Event, Key, Modifiers};
 use std::sync::atomic::{AtomicU64, Ordering};

@@ -7,7 +7,7 @@ use std::collections::{HashMap,HashSet};
 use chrono::Datelike;
 
 fn claude_local_notice()->&'static str {
-    crate::tr!("由于 Claude 对网络使用环境要求较高，岛仔不会使用登录凭证向 Claude 服务发送任何请求，只读取本机用量记录与缓存，自动显示其中的重置时间；缺少有效记录时，显示“重置时间未知”。", "Daozai reads local Claude usage records and cached reset times. It does not send requests to Claude using your credentials. Missing reset times are shown as unknown.")
+    crate::tr!("由于 Claude 对网络使用环境要求较高，灵动匣不会使用登录凭证向 Claude 服务发送任何请求，只读取本机用量记录与缓存，自动显示其中的重置时间；缺少有效记录时，显示“重置时间未知”。", "Daozai reads local Claude usage records and cached reset times. It does not send requests to Claude using your credentials. Missing reset times are shown as unknown.")
 }
 
 #[derive(Default)]
@@ -384,7 +384,7 @@ fn quota_reset_text(snapshot:&Snapshot,window:&quota::Window,now:&chrono::DateTi
 fn claude_disclaimer(ui:&mut egui::Ui){
     ui.separator();
     ui.label(egui::RichText::new(crate::tr!("免责声明", "Disclaimer")).size(12.0).strong());
-    ui.add(egui::Label::new(egui::RichText::new(crate::tr!("岛仔为非官方辅助工具，数据仅供参考，以 Claude 官方显示为准；本地读取不构成账号安全保证。", "Daozai is an independent tool. The official Claude usage display is authoritative. Reading local records does not guarantee account security.")).size(12.0).color(crate::settings_theme::color(ui.ctx(),Color32::from_gray(180),Color32::from_gray(75)))).wrap());
+    ui.add(egui::Label::new(egui::RichText::new(crate::tr!("灵动匣为非官方辅助工具，数据仅供参考，以 Claude 官方显示为准；本地读取不构成账号安全保证。", "Daozai is an independent tool. The official Claude usage display is authoritative. Reading local records does not guarantee account security.")).size(12.0).color(crate::settings_theme::color(ui.ctx(),Color32::from_gray(180),Color32::from_gray(75)))).wrap());
 }
 impl App {
     fn quota_badge_skin(&self)->crate::model::Skin {
@@ -1057,7 +1057,7 @@ impl App {
                 });
                 ui.label(egui::RichText::new(crate::tr!("使用已登录的 Chrome 144+，允许连接后验证额度，无需扩展。", "Sign in using Chrome 144+ and grant access to verify quota.")).size(12.0).color(ui.visuals().weak_text_color()));
                 ui.horizontal_wrapped(|ui|{ui.label(crate::tr!("首次在 Chrome 开启原生连接：", "Set up the Chrome connection:"));ui.code("chrome://inspect/#remote-debugging");if ui.small_button(crate::tr!("复制地址", "Copy address")).clicked(){ui.ctx().copy_text("chrome://inspect/#remote-debugging".into());}});
-                ui.add(egui::Label::new(egui::RichText::new(crate::tr!("Chrome 会请求浏览器会话访问权限。岛仔仅在连接时读取 Gemini 登录，完成后断开，后续使用本机加密会话刷新。", "Chrome requests permission to read its session. Daozai reads the Gemini sign-in during setup, then disconnects and refreshes from the locally encrypted session.")).size(11.0).color(ui.visuals().weak_text_color())).wrap());
+                ui.add(egui::Label::new(egui::RichText::new(crate::tr!("Chrome 会请求浏览器会话访问权限。灵动匣仅在连接时读取 Gemini 登录，完成后断开，后续使用本机加密会话刷新。", "Chrome requests permission to read its session. Daozai reads the Gemini sign-in during setup, then disconnects and refreshes from the locally encrypted session.")).size(11.0).color(ui.visuals().weak_text_color())).wrap());
                 settings_control_row(ui,crate::tr!("Google 邮箱", "Google email"),80.0,|ui|{ui.add_sized([ui.available_width(),27.0],egui::TextEdit::singleline(&mut self.quota.gemini_email).vertical_align(egui::Align::Center).hint_text(crate::tr!("可选：指定要连接的 Google 邮箱", "Optional: Google email to connect")))});
                 ui.collapsing(crate::tr!("高级：手动 Cookie 连接", "Advanced: connect using cookies"),|ui|{
                     ui.label(crate::tr!("在 Gemini 用量页按 F12，打开网络，刷新后找到 executeQuery 请求，复制 Cookie 请求头。", "On Gemini's usage page, open DevTools with F12. In Network, refresh and copy the Cookie header from the executeQuery request."));
