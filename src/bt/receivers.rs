@@ -526,6 +526,7 @@ fn run_scans(
     let mut latest: Option<Vec<Device>> = None;
     let mut published = None;
     let mut battery = usb_battery::Poller::new();
+    let mut batteryhub = super::batteryhub::Poller::new();
     let mut enhancement = Enhancement::default();
     let mut arrivals = BTreeMap::new();
     while !stop.load(Ordering::Relaxed) {
@@ -598,11 +599,15 @@ fn run_scans(
             next_scan = now + scan_interval;
         }
         if let Some(devices) = &mut latest {
-            battery.poll(devices, now, |id| enhancement.blocks_native(id));
-            let enhanced = enhancement
-                .snapshot(now)
+            let native_busy=battery.target_ids().any(usb_battery::is_reading);
+            batteryhub.poll(now,!native_busy && enhancement.worker.is_none() && enhancement.retiring.is_none());
+            let hub_busy=batteryhub.busy();
+            battery.poll(devices, now, |id| hub_busy || enhancement.blocks_native(id));
+            let enhanced = (!hub_busy).then(||enhancement.snapshot(now)).flatten()
                 .and_then(|snapshot| merge_enhanced(devices, &snapshot, enhancement.started?, now));
-            let devices = enhanced.as_ref().unwrap_or(devices);
+            let mut with_batteryhub=enhanced.unwrap_or_else(||devices.clone());
+            batteryhub.append(&mut with_batteryhub,now);
+            let devices=&with_batteryhub;
             if published.as_ref() != Some(devices) {
                 match tx.try_send(devices.clone()) {
                     Ok(()) => {

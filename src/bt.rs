@@ -11,6 +11,8 @@ mod windows;
 #[cfg(windows)]
 mod receivers;
 #[cfg(windows)]
+mod batteryhub;
+#[cfg(windows)]
 pub(crate) mod halo_component;
 #[cfg(windows)]
 mod halo_worker;
