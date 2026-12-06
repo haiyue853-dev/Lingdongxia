@@ -1,6 +1,6 @@
 [package]
 name = "daozai"
-version = "0.6.74"
+version = "0.6.75"
 edition = "2021"
 license = "MIT"
 description = "灵动匣：Windows 桌面的通知、邮箱、剪贴板与无线设备工具"
