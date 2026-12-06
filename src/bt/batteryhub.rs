@@ -31,6 +31,25 @@ fn parse(bytes: &[u8], now: Instant) -> Option<Vec<Device>> {
     }).collect())
 }
 
+fn merge(devices:&mut Vec<Device>, extra:&[Device], now:Instant) {
+    for item in extra.iter().filter(|d|d.reading.as_ref().is_some_and(|r|now.saturating_duration_since(r.observed)<=super::FRESH_FOR)) {
+        // BatteryHub 的 VGN 键包含 VID/PID，但不含物理实例；只有唯一接收器时才能安全合并。
+        let known=["batteryhub:vgn:3554:f503:da","batteryhub:kysona:3554:f503"]
+            .iter().any(|id|item.id.eq_ignore_ascii_case(id));
+        let matches:Vec<usize>=if known {devices.iter().enumerate().filter_map(|(i,d)|
+            d.id.to_ascii_uppercase().starts_with("USB:USB\\VID_3554&PID_F503\\").then_some(i)).collect()} else {Vec::new()};
+        let hub_count=extra.iter().filter(|d|["batteryhub:vgn:3554:f503:da","batteryhub:kysona:3554:f503"].iter().any(|id|d.id.eq_ignore_ascii_case(id))).count();
+        if let [i]=matches.as_slice() {
+            if hub_count==1 {
+                let original=&mut devices[*i];
+                if original.reading.is_none() {original.reading=item.reading.clone();original.battery=item.battery;}
+                continue;
+            }
+        }
+        devices.push(item.clone());
+    }
+}
+
 pub(super) struct Poller {
     path: Option<PathBuf>, next: Instant, pending: Option<Receiver<Option<Vec<u8>>>>,
     devices: Vec<Device>,
@@ -74,13 +93,29 @@ impl Poller {
         }
     }
     pub(super) fn append(&self,devices:&mut Vec<Device>,now:Instant) {
-        devices.extend(self.devices.iter().filter(|d|d.reading.as_ref().is_some_and(|r|now.saturating_duration_since(r.observed)<=super::FRESH_FOR)).cloned());
+        merge(devices,&self.devices,now);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn vgn_f503_is_merged_only_when_the_receiver_is_unambiguous() {
+        let now=Instant::now();
+        let data=br#"[{"key":"vgn:3554:f503:da","name":"VGN Mouse","via":"2.4 GHz receiver","kind":"mouse","percent":95,"charging":false,"asleep":false,"connected":true}]"#;
+        let hub=parse(data,now).unwrap();
+        let receiver=Device{id:r"usb:USB\VID_3554&PID_F503\ONE".into(),name:"VGN 2.4G 鼠标接收器".into(),kind:DeviceKind::Receiver24G,..Default::default()};
+        let mut devices=vec![receiver.clone()];
+        merge(&mut devices,&hub,now);
+        assert_eq!(devices.len(),1);assert_eq!(devices[0].id,receiver.id);assert_eq!(devices[0].battery,Some(95));
+        let mut kysona=hub.clone();kysona[0].id="batteryhub:kysona:3554:F503".into();
+        let mut devices=vec![receiver.clone()];merge(&mut devices,&kysona,now);
+        assert_eq!(devices.len(),1);assert_eq!(devices[0].battery,Some(95));
+        let mut ambiguous=vec![receiver.clone(),Device{id:r"usb:USB\VID_3554&PID_F503\TWO".into(),..receiver}];
+        merge(&mut ambiguous,&hub,now);
+        assert_eq!(ambiguous.len(),3,"无法确认具体接收器时不能猜测合并");
+    }
     #[test]
     fn accepts_fresh_usb_devices_and_rejects_unknown_or_sleeping_levels() {
         let now=Instant::now();
