@@ -465,7 +465,7 @@ impl App {
             let rise=(1.0-anim::ease_out_cubic(anim::clamp01((enter-0.25)/0.55)))*6.0;
             let tc=cc.faded(anim::clamp01((enter-0.25)/0.55));
             reading(&tc,cx,pct_y+rise,pct,device,fx.as_ref(),self.t,true,enter,true,linked);
-            let label=tc.fit(&device.name,name,W::Regular,col_w-2.0);
+            let label=tc.fit(device.display_name(),name,W::Regular,col_w-2.0);
             tc.centered_text(cx,name_y+rise,&label,name,W::Regular,if hover{theme::WHITE}else{theme::DIM},H::Center);
             if hit.clicked() {
                 self.wireless_focus=Some(device.id.clone());self.wireless_detail_id=Some(device.id.clone());
@@ -497,7 +497,7 @@ impl App {
         let linked=self.wireless_linked(device)||(parts.is_some()&&device.battery.is_none());
         if draw_ring {ring(c,112.0,100.0,&RingSpec{r:50.0,w:6.0,icon:38.0,live:true,enter,hover:false,linked},device,fx.as_ref(),self.t);}
         let x=190.0;
-        c.centered_text(x,66.0,&c.fit(&device.name,15.0,W::Bold,190.0),15.0,W::Bold,theme::WHITE,H::Left);
+        c.centered_text(x,66.0,&c.fit(device.display_name(),15.0,W::Bold,190.0),15.0,W::Bold,theme::WHITE,H::Left);
         if device.kind==DeviceKind::Receiver24G&&device.reading.is_none() {
             reading(c,x,101.0,26.0,device,None,self.t,true,1.0,false,true);
             c.text(x,140.0,receiver_note(),10.5,W::Regular,theme::DIM,H::Left);

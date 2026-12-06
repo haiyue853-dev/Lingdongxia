@@ -65,6 +65,11 @@ impl Default for Device {
     fn default()->Self {Self{id:String::new(),name:String::new(),battery:None,kind:DeviceKind::Other,receiver_icon_kind:None,reading:None,charging_only:None,connected:true,airpods_supported:false,airpods:None}}
 }
 impl Device {
+    pub(crate) fn display_name(&self)->&str {
+        if self.id.starts_with(r"usb:USB\VID_05AC&PID_024F\") && self.name=="F99 MAX 2.4G 键盘接收器" {"F99 MAX 键盘"}
+        else if self.id.starts_with(r"usb:USB\VID_3554&PID_F503\") && self.name=="VGN 2.4G 鼠标接收器" {"VGN 鼠标"}
+        else {&self.name}
+    }
     pub(crate) fn icon_kind(&self)->DeviceKind {
         if self.kind!=DeviceKind::Receiver24G {return self.kind;}
         self.receiver_icon_kind.unwrap_or_else(|| {
