@@ -2720,7 +2720,13 @@ impl App {
                         self.avoidance.settings(ui,&mut self.settings);
                         ui.add_space(8.0);
                         settings_card(ui,|ui|{
+                            let required=crate::renderer::nvidia_compat_required();
                             settings_advanced(ui,"settings-general-advanced",|ui|{
+                                if required {
+                                    settings_hint(ui,crate::tr!("检测到 NVIDIA 显卡。为降低黑屏风险，精简版已启用兼容渲染，禁用 OpenGL。", "NVIDIA GPU detected. Lite uses compatibility rendering and disables OpenGL to reduce the risk of a black screen."));
+                                    if !self.settings.render_compat_reason.is_empty() {settings_hint(ui,&self.settings.render_compat_reason);}
+                                    return;
+                                }
                                 let before=self.settings.render_compat;
                                 setting_row(ui,crate::tr!("兼容渲染（Direct3D 12）", "Compatibility Rendering (Direct3D 12)"),crate::tr!("出现黑框、闪烁或打开设置后崩溃时开启；切换后重启灵动匣生效", "Enable if you see black borders, flicker, or crashes when opening settings. Restart Lingdong Xia to apply."),&mut self.settings.render_compat);
                                 // 手动关闭后不再显示自动切换的原因；再次开启视为手动开启。
@@ -2728,7 +2734,7 @@ impl App {
                                 if !self.settings.render_compat_reason.is_empty() {settings_hint(ui,&self.settings.render_compat_reason);}
                             });
                             // 待重启的提示不折叠，收起「高级」也能看到。
-                            if self.settings.render_compat!=self.render_compat_running {
+                            if !required && self.settings.render_compat!=self.render_compat_running {
                                 ui.horizontal(|ui|{
                                     ui.label(egui::RichText::new(crate::tr!("兼容渲染重启灵动匣后生效", "Restart Lingdong Xia to apply compatibility rendering.")).size(12.0).color(Color32::from_rgb(230,150,40)));
                                     if ui.button(crate::tr!("立即重启", "Restart Now")).clicked(){self.pending.push(Cmd::RestartApp);}

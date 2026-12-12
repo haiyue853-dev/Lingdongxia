@@ -1,10 +1,45 @@
-//! 渲染方式：默认 OpenGL；部分显卡的 OpenGL 驱动在长时间运行后会崩溃或画面错乱，
+//! 渲染方式：Windows 精简版检测到 NVIDIA 时避开 OpenGL，其他设备默认使用 OpenGL。
+//! 部分显卡的 OpenGL 驱动在长时间运行后会崩溃或画面错乱，
 //! 这时改用 Direct3D 12（兼容渲染）。崩溃处理只留一个标记文件，下次启动时再写入设置，
 //! 避免在崩溃现场改写设置文件。
 use std::sync::atomic::{AtomicBool, Ordering};
 
 static COMPAT_ACTIVE: AtomicBool = AtomicBool::new(false);
 static COMPAT_DX12: AtomicBool = AtomicBool::new(false);
+
+/// NVIDIA 驱动重置可能直接终止进程，来不及写崩溃标记。在创建 GL 上下文之前
+/// 枚举显示适配器（包括混合显卡），本次进程内的启动决策与设置提示保持一致。
+pub fn nvidia_compat_required() -> bool {
+    #[cfg(all(windows, feature = "lite"))]
+    {
+        use windows::Win32::Graphics::Gdi::{EnumDisplayDevicesW, DISPLAY_DEVICEW};
+        static REQUIRED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *REQUIRED.get_or_init(|| {
+            for index in 0.. {
+                let mut device = DISPLAY_DEVICEW {
+                    cb: std::mem::size_of::<DISPLAY_DEVICEW>() as u32,
+                    ..Default::default()
+                };
+                if !unsafe { EnumDisplayDevicesW(None, index, &mut device, 0) }.as_bool() {
+                    break;
+                }
+                if is_nvidia_display(&String::from_utf16_lossy(&device.DeviceID),
+                                     &String::from_utf16_lossy(&device.DeviceString)) {
+                    return true;
+                }
+            }
+            false
+        })
+    }
+    #[cfg(not(all(windows, feature = "lite")))]
+    false
+}
+
+#[cfg(any(test, all(windows, feature = "lite")))]
+fn is_nvidia_display(id: &str, name: &str) -> bool {
+    id.to_ascii_uppercase().starts_with(r"PCI\VEN_10DE&")
+        || name.to_ascii_uppercase().starts_with("NVIDIA ")
+}
 
 fn marker() -> std::path::PathBuf { crate::model::config_dir().join("diagnostics").join("renderer-fallback.txt") }
 fn backend_marker() -> std::path::PathBuf { crate::model::config_dir().join("diagnostics").join("renderer-backend-fallback.txt") }
@@ -41,7 +76,7 @@ fn apply_backend_fallback() -> Option<String> {
     let detail = std::fs::read_to_string(&path).ok()?;
     let _ = std::fs::remove_file(&path);
     let mut settings = crate::model::Settings::load();
-    if !settings.render_compat || compat_prefers_vulkan() { return None; }
+    if !(settings.render_compat || nvidia_compat_required()) || compat_prefers_vulkan() { return None; }
     let when = chrono::Local::now().format("%m-%d %H:%M");
     let detail = detail.trim();
     std::fs::write(vulkan_preference(), "1").ok()?;
@@ -89,6 +124,13 @@ pub fn compat_requested() -> bool { crate::model::Settings::load().render_compat
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn nvidia_display_matches_vendor_or_driver_name() {
+        assert!(is_nvidia_display(r"pci\ven_10de&dev_2d04", "Generic Display"));
+        assert!(is_nvidia_display("", "NVIDIA GeForce RTX 5060 Ti\0"));
+        assert!(!is_nvidia_display(r"PCI\VEN_8086&DEV_10DE", "Intel UHD Graphics"));
+        assert!(!is_nvidia_display("", "GameViewer Virtual Display Adapter"));
+    }
     #[test]
     fn opengl_drivers_are_recognized_and_others_are_not() {
         for module in ["igxelpicd64.dll", r"C:\Windows\System32\DriverStore\FileRepository\iigd.inf\ig9icd64.dll", "ig75icd64.dll", "nvoglv64.dll", "atioglxx.dll", "OPENGL32.dll"] {
