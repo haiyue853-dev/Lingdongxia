@@ -136,11 +136,11 @@ pub fn run(options:eframe::NativeOptions,launch:impl FnMut(eframe::NativeOptions
     // 上次崩在显卡 OpenGL 驱动里时，崩溃处理留下的标记会在这里转成设置。
     let _=daozai::renderer::apply_pending_fallback();
     let renderer=std::env::var("DAOZAI_RENDERER").unwrap_or_default();
-    run_with_renderer(&renderer,options,launch)
+    run_with_renderer(&renderer,daozai::renderer::nvidia_compat_required(),options,launch)
 }
 
 /// 排障时 `wgpu` 走正常的兼容后端顺序，`vulkan` 只尝试 Vulkan。
-fn run_with_renderer(renderer:&str,options:eframe::NativeOptions,mut launch:impl FnMut(eframe::NativeOptions)->eframe::Result<()>)->eframe::Result<()> {
+fn run_with_renderer(renderer:&str,avoid_gl:bool,options:eframe::NativeOptions,mut launch:impl FnMut(eframe::NativeOptions)->eframe::Result<()>)->eframe::Result<()> {
     let renderer=renderer.trim();
     if renderer.eq_ignore_ascii_case("vulkan") {
         if matches!(&options.wgpu_options.wgpu_setup,eframe::egui_wgpu::WgpuSetup::Existing(setup)
@@ -159,7 +159,7 @@ fn run_with_renderer(renderer:&str,options:eframe::NativeOptions,mut launch:impl
     let compat_enabled=daozai::renderer::compat_requested();
     #[cfg(not(all(windows, feature = "sdk-js", feature = "sdk-material")))]
     let compat_enabled=!forced && daozai::renderer::compat_requested();
-    let compat_first=forced || compat_enabled;
+    let compat_first=avoid_gl || forced || compat_enabled;
     #[cfg(all(windows, feature = "sdk-material"))]
     let options={
         let mut options=options;
@@ -172,6 +172,19 @@ fn run_with_renderer(renderer:&str,options:eframe::NativeOptions,mut launch:impl
         daozai::material::configure_startup(&mut options,compat_first,debug || installed);
         options
     };
+    // 旧配置即使关闭了兼容渲染，也不能在重试时重新加载 NVIDIA OpenGL 驱动。
+    if avoid_gl {
+        daozai::renderer::set_compat_active(true);
+        return launch_compatible(options, &mut launch).map_err(|error| {
+            daozai::renderer::set_compat_active(false);
+            match error {
+                eframe::Error::Wgpu(_) => eframe::Error::AppCreation(format!(
+                    "兼容渲染失败：{error}\n为避免 NVIDIA 驱动重置，不再尝试 OpenGL。"
+                ).into()),
+                other => other,
+            }
+        });
+    }
     run_with(compat_first,options,launch)
 }
 
@@ -213,6 +226,28 @@ fn run_with(compat_first:bool,options:eframe::NativeOptions,mut launch:impl FnMu
 mod tests {
     use super::*;
 
+    #[cfg(all(windows, feature="lite"))]
+    #[test]
+    fn nvidia_lite_skips_gl_even_with_legacy_settings() {
+        let mut attempts = Vec::new();
+        let result = run_with_renderer("", true, eframe::NativeOptions::default(), |options| {
+            attempts.push(options.renderer);
+            Err(no_adapter())
+        });
+        assert_eq!(attempts, [eframe::Renderer::Wgpu, eframe::Renderer::Wgpu]);
+        assert!(result.unwrap_err().to_string().contains("OpenGL"));
+    }
+
+    #[cfg(all(windows, feature="lite"))]
+    #[test]
+    fn nvidia_lite_forced_wgpu_never_retries_gl() {
+        let result = run_with_renderer("wgpu", true, eframe::NativeOptions::default(), |options| {
+            assert_eq!(options.renderer, eframe::Renderer::Wgpu);
+            Err(no_adapter())
+        });
+        assert!(result.is_err());
+    }
+
     #[test]
     fn opengl_20_failure_retries_without_opengl(){
         let mut attempts=0;
@@ -245,7 +280,7 @@ mod tests {
     #[test]
     fn forced_vulkan_tries_only_vulkan(){
         let mut attempts=0;
-        run_with_renderer(" Vulkan ",eframe::NativeOptions::default(),|options|{
+        run_with_renderer(" Vulkan ",true,eframe::NativeOptions::default(),|options|{
             attempts+=1;
             assert_eq!(options.renderer,eframe::Renderer::Wgpu);
             let eframe::egui_wgpu::WgpuSetup::CreateNew(setup)=options.wgpu_options.wgpu_setup else{panic!("应创建 Vulkan 设备")};
@@ -258,7 +293,7 @@ mod tests {
     #[test]
     fn forced_vulkan_error_does_not_try_another_backend(){
         let mut attempts=0;
-        let error=run_with_renderer("vulkan",eframe::NativeOptions::default(),|_|{
+        let error=run_with_renderer("vulkan",false,eframe::NativeOptions::default(),|_|{
             attempts+=1;
             Err(no_adapter())
         }).unwrap_err().to_string();
